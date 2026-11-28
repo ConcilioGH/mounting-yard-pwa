@@ -1,0 +1,59 @@
+race_id,track,race_no,race_title,distance,grade,going,rail,weather,penetrometer,track_information,runner_no,no,horse,horse_name,name,barrier,trainer,jockey,odds,w_ir,source
+R1,Newcastle,1,1:30 pm Tooheys Draught Classic Provincial Maiden Handicap,900m,Maiden,Soft 6,+11m Entire,Fine,,,1,1,Alexios,Alexios,Alexios,3,Paul Perry,William Stanley (a-1.5),$9.5,2.7,racenet
+R1,Newcastle,1,1:30 pm Tooheys Draught Classic Provincial Maiden Handicap,900m,Maiden,Soft 6,+11m Entire,Fine,,,2,2,Martial Law,Martial Law,Martial Law,6,Brad Widdup,Leeshelle Small (a-3),$18,,racenet
+R1,Newcastle,1,1:30 pm Tooheys Draught Classic Provincial Maiden Handicap,900m,Maiden,Soft 6,+11m Entire,Fine,,,3,3,Secret Emperor,Secret Emperor,Secret Emperor,5,Nathan Doyle,Ashley Morgan,$1.33,,racenet
+R1,Newcastle,1,1:30 pm Tooheys Draught Classic Provincial Maiden Handicap,900m,Maiden,Soft 6,+11m Entire,Fine,,,4,4,Rockbarton Grit,Rockbarton Grit,Rockbarton Grit,4,David Atkins,Tom Sherry,$35,5,racenet
+R1,Newcastle,1,1:30 pm Tooheys Draught Classic Provincial Maiden Handicap,900m,Maiden,Soft 6,+11m Entire,Fine,,,6,6,Classy Go Go,Classy Go Go,Classy Go Go,1,Wayne Seelin,Shannen Llewellyn (a-2),$6,3.9,racenet
+R1,Newcastle,1,1:30 pm Tooheys Draught Classic Provincial Maiden Handicap,900m,Maiden,Soft 6,+11m Entire,Fine,,,10,10,Nordic Star,Nordic Star,Nordic Star,2,James Harding,Braith Nock,$14,3.8,racenet
+R2,Newcastle,2,2:05 pm Tooheys Ultra Maiden Handicap,1500m,Maiden,Soft 6,+11m Entire,Fine,,,1,1,Scoop The Pool,Scoop The Pool,Scoop The Pool,6,John O'Shea & Tom Charlton,Zac Lloyd,$1.7,3.5,racenet
+R2,Newcastle,2,2:05 pm Tooheys Ultra Maiden Handicap,1500m,Maiden,Soft 6,+11m Entire,Fine,,,3,3,November Gold,November Gold,November Gold,5,Matthew Smith,Andrew Adkins,$4.5,8,racenet
+R2,Newcastle,2,2:05 pm Tooheys Ultra Maiden Handicap,1500m,Maiden,Soft 6,+11m Entire,Fine,,,4,4,Crunch,Crunch,Crunch,7,Annabel & Rob Archibald,Alysha Collett,$9,7,racenet
+R2,Newcastle,2,2:05 pm Tooheys Ultra Maiden Handicap,1500m,Maiden,Soft 6,+11m Entire,Fine,,,5,5,Smashing Machine,Smashing Machine,Smashing Machine,3,Richard Litt,Mitchell Bell,$4.4,4,racenet
+R2,Newcastle,2,2:05 pm Tooheys Ultra Maiden Handicap,1500m,Maiden,Soft 6,+11m Entire,Fine,,,6,6,Malietoa,Malietoa,Malietoa,4,Marc & Mitchell Conners,Mollie Fitzgerald,$46,6,racenet
+R2,Newcastle,2,2:05 pm Tooheys Ultra Maiden Handicap,1500m,Maiden,Soft 6,+11m Entire,Fine,,,7,7,Circus Girl,Circus Girl,Circus Girl,2,Karen Outtrim,William Stanley (a-1.5),$151,8.2,racenet
+R2,Newcastle,2,2:05 pm Tooheys Ultra Maiden Handicap,1500m,Maiden,Soft 6,+11m Entire,Fine,,,9,9,Spring Ruler,Spring Ruler,Spring Ruler,1,Clarry Conners Jean,Van Overmeire,$61,3.7,racenet
+R3,Newcastle,3,2:40 pm Tooheys New Class 1 & Maiden Plate,1900m,Maiden,Soft 6,+11m Entire,Fine,,,2,2,Iron Rebel,Iron Rebel,Iron Rebel,3,Gary Portelli,Alysha Collett,$8.5,4,racenet
+R3,Newcastle,3,2:40 pm Tooheys New Class 1 & Maiden Plate,1900m,Maiden,Soft 6,+11m Entire,Fine,,,3,3,Queen Tavane,Queen Tavane,Queen Tavane,6,Karen Outtrim Jean,Van Overmeire,$41,5.9,racenet
+R3,Newcastle,3,2:40 pm Tooheys New Class 1 & Maiden Plate,1900m,Maiden,Soft 6,+11m Entire,Fine,,,4,4,Choisirising,Choisirising,Choisirising,9,John Thompson,William Stanley (a-1.5),$34,7,racenet
+R3,Newcastle,3,2:40 pm Tooheys New Class 1 & Maiden Plate,1900m,Maiden,Soft 6,+11m Entire,Fine,,,5,5,Golden Princess,Golden Princess,Golden Princess,5,Mark Minervini,Zac Lloyd,$2.35,6.3,racenet
+R3,Newcastle,3,2:40 pm Tooheys New Class 1 & Maiden Plate,1900m,Maiden,Soft 6,+11m Entire,Fine,,,7,7,Miss Binman,Miss Binman,Miss Binman,4,Mark Sues,Glenn Cahill (a-3),$18,6.4,racenet
+R3,Newcastle,3,2:40 pm Tooheys New Class 1 & Maiden Plate,1900m,Maiden,Soft 6,+11m Entire,Fine,,,8,8,Moordyup,Moordyup,Moordyup,2,Joseph Pride,Andrew Adkins,$5.5,7.5,racenet
+R3,Newcastle,3,2:40 pm Tooheys New Class 1 & Maiden Plate,1900m,Maiden,Soft 6,+11m Entire,Fine,,,9,9,Sonho Dourado,Sonho Dourado,Sonho Dourado,7,John Sargent,Molly Bourke,$11,5,racenet
+R3,Newcastle,3,2:40 pm Tooheys New Class 1 & Maiden Plate,1900m,Maiden,Soft 6,+11m Entire,Fine,,,10,10,Spalpeen,Spalpeen,Spalpeen,1,John Sargent,Siena Grima (a-1.5),$4.6,4,racenet
+R3,Newcastle,3,2:40 pm Tooheys New Class 1 & Maiden Plate,1900m,Maiden,Soft 6,+11m Entire,Fine,,,11,11,Ghayoor,Ghayoor,Ghayoor,10,Darren Treacy,Kacie Adams,$20,4.5,racenet
+R3,Newcastle,3,2:40 pm Tooheys New Class 1 & Maiden Plate,1900m,Maiden,Soft 6,+11m Entire,Fine,,,12,12,Eldiron,Eldiron,Eldiron,8,Liam Ruddy,Braith Nock (a0/53kg),$151,3.7,racenet
+R4,Newcastle,4,3:20 pm Tooheys How Do You Feel Super Maiden Plate,1300m,Maiden,Soft 6,+11m Entire,Fine,,,2,2,Heatstroke,Heatstroke,Heatstroke,8,Richard & Will Freedman,Andrew Adkins,$6.5,10,racenet
+R4,Newcastle,4,3:20 pm Tooheys How Do You Feel Super Maiden Plate,1300m,Maiden,Soft 6,+11m Entire,Fine,,,3,3,Moon Lander,Moon Lander,Moon Lander,7,Chris Waller,Lee Magorrian,$41,,racenet
+R4,Newcastle,4,3:20 pm Tooheys How Do You Feel Super Maiden Plate,1300m,Maiden,Soft 6,+11m Entire,Fine,,,4,4,Nations League,Nations League,Nations League,5,Chris Waller,Siena Grima (a-1.5),$6,5.8,racenet
+R4,Newcastle,4,3:20 pm Tooheys How Do You Feel Super Maiden Plate,1300m,Maiden,Soft 6,+11m Entire,Fine,,,5,5,Savallino,Savallino,Savallino,1,John O'Shea & Tom Charlton Jean,Van Overmeire,$27,,racenet
+R4,Newcastle,4,3:20 pm Tooheys How Do You Feel Super Maiden Plate,1300m,Maiden,Soft 6,+11m Entire,Fine,,,6,6,Shambala Rhythm,Shambala Rhythm,Shambala Rhythm,4,John O'Shea & Tom Charlton,Zac Lloyd,$1.75,,racenet
+R4,Newcastle,4,3:20 pm Tooheys How Do You Feel Super Maiden Plate,1300m,Maiden,Soft 6,+11m Entire,Fine,,,7,7,Sir Verdi,Sir Verdi,Sir Verdi,9,Chris Waller,Chad Lever,$67,,racenet
+R4,Newcastle,4,3:20 pm Tooheys How Do You Feel Super Maiden Plate,1300m,Maiden,Soft 6,+11m Entire,Fine,,,9,9,Werewolf Of London,Werewolf Of London,Werewolf Of London,6,Bjorn Baker,Tom Sherry,$41,,racenet
+R4,Newcastle,4,3:20 pm Tooheys How Do You Feel Super Maiden Plate,1300m,Maiden,Soft 6,+11m Entire,Fine,,,10,10,Run In Your Memory,Run In Your Memory,Run In Your Memory,3,Chris Waller,Alysha Collett,$41,,racenet
+R4,Newcastle,4,3:20 pm Tooheys How Do You Feel Super Maiden Plate,1300m,Maiden,Soft 6,+11m Entire,Fine,,,11,11,Flying Evidence,Flying Evidence,Flying Evidence,2,Kris Lees,Aaron Bullock,$5,5,racenet
+R5,Newcastle,5,3:50 pm Tooheys Extra Dry Class 1 Handicap,1500m,Class 1,Soft 6,+11m Entire,Fine,,,1,1,Eleven X,Eleven X,Eleven X,6,Annabel & Rob Archibald,Olivia Dalton (a-3),$15,5.3,racenet
+R5,Newcastle,5,3:50 pm Tooheys Extra Dry Class 1 Handicap,1500m,Class 1,Soft 6,+11m Entire,Fine,,,3,3,Eynesbury,Eynesbury,Eynesbury,2,Chris Waller,Lee Magorrian,$5,6.3,racenet
+R5,Newcastle,5,3:50 pm Tooheys Extra Dry Class 1 Handicap,1500m,Class 1,Soft 6,+11m Entire,Fine,,,4,4,Incremental,Incremental,Incremental,5,Annabel & Rob Archibald,Braith Nock,$5.5,3.7,racenet
+R5,Newcastle,5,3:50 pm Tooheys Extra Dry Class 1 Handicap,1500m,Class 1,Soft 6,+11m Entire,Fine,,,5,5,Kosei Top,Kosei Top,Kosei Top,1,Chris Waller,Siena Grima (a-1.5),$12,4.3,racenet
+R5,Newcastle,5,3:50 pm Tooheys Extra Dry Class 1 Handicap,1500m,Class 1,Soft 6,+11m Entire,Fine,,,6,6,Landing Gear,Landing Gear,Landing Gear,3,Ciaron Maher,Louise Day,$5.5,4,racenet
+R5,Newcastle,5,3:50 pm Tooheys Extra Dry Class 1 Handicap,1500m,Class 1,Soft 6,+11m Entire,Fine,,,7,7,Nonno's Power,Nonno's Power,Nonno's Power,4,Joseph Pride,Rory Hutchings,$9.5,6.3,racenet
+R5,Newcastle,5,3:50 pm Tooheys Extra Dry Class 1 Handicap,1500m,Class 1,Soft 6,+11m Entire,Fine,,,8,8,Made In Italy,Made In Italy,Made In Italy,7,Matthew Smith,Zac Lloyd,$2.6,5,racenet
+R6,Newcastle,6,4:26 pm Tooheys 4yo&up Benchmark 64 Handicap,1400m,BM64,Soft 6,+11m Entire,Fine,,,1,1,Imatruestar,Imatruestar,Imatruestar,8,Grant Jobson,Aaron Bullock,$8,8.5,racenet
+R6,Newcastle,6,4:26 pm Tooheys 4yo&up Benchmark 64 Handicap,1400m,BM64,Soft 6,+11m Entire,Fine,,,2,2,Senjutsu,Senjutsu,Senjutsu,4,Bjorn Baker,Tom Sherry,$7,2,racenet
+R6,Newcastle,6,4:26 pm Tooheys 4yo&up Benchmark 64 Handicap,1400m,BM64,Soft 6,+11m Entire,Fine,,,3,3,My Phar Lady,My Phar Lady,My Phar Lady,10,Richard & Will Freedman,Ashley Morgan,$23,6.9,racenet
+R6,Newcastle,6,4:26 pm Tooheys 4yo&up Benchmark 64 Handicap,1400m,BM64,Soft 6,+11m Entire,Fine,,,4,4,Lawless Lucy,Lawless Lucy,Lawless Lucy,5,John Thompson,Zac Lloyd,$2.05,5.7,racenet
+R6,Newcastle,6,4:26 pm Tooheys 4yo&up Benchmark 64 Handicap,1400m,BM64,Soft 6,+11m Entire,Fine,,,5,5,Lyon,Lyon,Lyon,1,Scott Singleton,Mikayla Weir,$15,10.3,racenet
+R6,Newcastle,6,4:26 pm Tooheys 4yo&up Benchmark 64 Handicap,1400m,BM64,Soft 6,+11m Entire,Fine,,,6,6,Strike A Pose,Strike A Pose,Strike A Pose,6,Ciaron Maher,Shannen Llewellyn (a-2),$7.5,2.7,racenet
+R6,Newcastle,6,4:26 pm Tooheys 4yo&up Benchmark 64 Handicap,1400m,BM64,Soft 6,+11m Entire,Fine,,,8,8,Unreachable,Unreachable,Unreachable,2,Jeremy Sylvester,William Stanley (a-1.5),$19,6.3,racenet
+R6,Newcastle,6,4:26 pm Tooheys 4yo&up Benchmark 64 Handicap,1400m,BM64,Soft 6,+11m Entire,Fine,,,10,10,Great Point,Great Point,Great Point,9,Rodney Northam,Leeshelle Small (a-3),$31,8.5,racenet
+R6,Newcastle,6,4:26 pm Tooheys 4yo&up Benchmark 64 Handicap,1400m,BM64,Soft 6,+11m Entire,Fine,,,11,11,Obsidian Dream,Obsidian Dream,Obsidian Dream,7,Joseph Pride,Andrew Adkins,$10,3.1,racenet
+R6,Newcastle,6,4:26 pm Tooheys 4yo&up Benchmark 64 Handicap,1400m,BM64,Soft 6,+11m Entire,Fine,,,12,12,Benamera,Benamera,Benamera,3,Stephen O'Halloran,Ms Louise Day,$46,5.1,racenet
+R7,Newcastle,7,5:06 pm Tooheys Old Classic Midway Benchmark 64 Handicap,1250m,BM64,Soft 6,+11m Entire,Fine,,,1,1,Journeyman,Journeyman,Journeyman,7,Richard & Will Freedman,Keagan Latham,$1.36,12,racenet
+R7,Newcastle,7,5:06 pm Tooheys Old Classic Midway Benchmark 64 Handicap,1250m,BM64,Soft 6,+11m Entire,Fine,,,3,3,Substantial,Substantial,Substantial,8,Fabio Martino Jean,Van Overmeire,$23,4.9,racenet
+R7,Newcastle,7,5:06 pm Tooheys Old Classic Midway Benchmark 64 Handicap,1250m,BM64,Soft 6,+11m Entire,Fine,,,4,4,Dwight,Dwight,Dwight,4,Jason Attard,Rory Hutchings,$8.5,1.8,racenet
+R7,Newcastle,7,5:06 pm Tooheys Old Classic Midway Benchmark 64 Handicap,1250m,BM64,Soft 6,+11m Entire,Fine,,,5,5,The Champion,The Champion,The Champion,6,Gary Portelli,Alysha Collett,$26,4.6,racenet
+R7,Newcastle,7,5:06 pm Tooheys Old Classic Midway Benchmark 64 Handicap,1250m,BM64,Soft 6,+11m Entire,Fine,,,6,6,Smart Serenade,Smart Serenade,Smart Serenade,9,Nick Mitchell,Aaron Bullock,$41,3.7,racenet
+R7,Newcastle,7,5:06 pm Tooheys Old Classic Midway Benchmark 64 Handicap,1250m,BM64,Soft 6,+11m Entire,Fine,,,7,7,Rockbarton Spear,Rockbarton Spear,Rockbarton Spear,5,David Atkins,Shannen Llewellyn (a-2),$19,9.3,racenet
+R7,Newcastle,7,5:06 pm Tooheys Old Classic Midway Benchmark 64 Handicap,1250m,BM64,Soft 6,+11m Entire,Fine,,,8,8,Nymphadora,Nymphadora,Nymphadora,1,Stephen O'Halloran,Mitchell Bell,$15,5.8,racenet
+R7,Newcastle,7,5:06 pm Tooheys Old Classic Midway Benchmark 64 Handicap,1250m,BM64,Soft 6,+11m Entire,Fine,,,9,9,Rockbarton Beach,Rockbarton Beach,Rockbarton Beach,2,David Atkins,Ashley Morgan,$8,6,racenet
+R7,Newcastle,7,5:06 pm Tooheys Old Classic Midway Benchmark 64 Handicap,1250m,BM64,Soft 6,+11m Entire,Fine,,,10,10,Executive Decision,Executive Decision,Executive Decision,3,Mark Cross,Jessica Taylor,$61,6.9,racenet
