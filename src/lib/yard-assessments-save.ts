@@ -15,6 +15,8 @@ export type YardAssessmentRow = {
     gear?: Record<string, number[]>;
     wet?: Record<string, string>;
   };
+  defecationConsistency?: string;
+  urinationObserved?: boolean;
   notes: string;
 };
 
@@ -27,7 +29,17 @@ function csvEscape(value: string): string {
 }
 
 export function buildYardAssessmentsCsv(rows: YardAssessmentRow[]): string {
-  const headers = ["Race", "Runner Number", "Horse", "Score", "Factors", "Physical", "Notes"];
+  const headers = [
+    "Race",
+    "Runner Number",
+    "Horse",
+    "Score",
+    "Factors",
+    "Physical",
+    "Defecation",
+    "Urination",
+    "Notes",
+  ];
   const lines = [headers.join(",")];
 
   for (const row of rows) {
@@ -39,6 +51,8 @@ export function buildYardAssessmentsCsv(rows: YardAssessmentRow[]): string {
         String(row.score),
         csvEscape(JSON.stringify(row.factors ?? {})),
         csvEscape(JSON.stringify(row.physical ?? {})),
+        csvEscape(row.defecationConsistency ?? ""),
+        csvEscape(row.urinationObserved ? "true" : ""),
         csvEscape(row.notes ?? ""),
       ].join(","),
     );

@@ -6,10 +6,10 @@ import {
   saveRaceDayBiasStateForMeeting,
 } from "@/lib/race-day-bias/storage";
 import type { ParsedRaceResults } from "@/lib/results-sp-parser";
-import { deliverMeetingExport } from "@/lib/meeting-export-delivery";
 import { parseStartTimeToDate } from "@/lib/yard-race-countdown";
 import type { Race } from "@/lib/types";
 import { buildResultedSpCsv } from "@/lib/resulted-sp/export";
+import { pushResultedSpDataset } from "@/lib/lan-sync-datasets";
 import { toResultedSpRunners } from "@/lib/resulted-sp/match-runners";
 import { importRaceFromSources } from "@/lib/resulted-sp/sources";
 import {
@@ -158,7 +158,8 @@ function syncBiasFromImportedRace(
   return `bias updated: ${report.spPopulated} SPs`;
 }
 
-async function exportResultedSpCsv(state: ResultedSpMeetingState, manifest: MeetingManifest): Promise<void> {
+export async function exportResultedSpCsv(state: ResultedSpMeetingState, manifest: MeetingManifest): Promise<void> {
+  const { deliverMeetingExport } = await import("@/lib/meeting-export-delivery");
   const csv = buildResultedSpCsv(state);
   if (!csv.trim()) return;
   await deliverMeetingExport("resulted-sp", csv, { fallbackTrack: manifest.trackSlug });
@@ -314,7 +315,10 @@ export async function importResultedSpForRace(options: {
         new CustomEvent(RESULTED_SP_UPDATED_EVENT, { detail: { meetingId } }),
       );
     }
-    await exportResultedSpCsv(state, options.manifest);
+    void pushResultedSpDataset(options.manifest, state);
+    if (typeof window !== "undefined") {
+      void import("@/lib/lan-sync-runtime").then((mod) => mod.queueLanResultedSp(state));
+    }
     logResultedSpImportAttempt({
       attemptId: createResultedSpAttemptId(),
       timestamp: importedAt,

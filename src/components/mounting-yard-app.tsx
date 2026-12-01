@@ -25,6 +25,13 @@ import {
 } from "@/lib/db";
 import { buildAssessmentsExportCsv } from "@/lib/csv";
 import { deliverMeetingExport } from "@/lib/meeting-export-delivery";
+import { YardLanSyncPanel } from "@/components/yard-lan-sync-panel";
+import {
+  assessmentsSnapshotEqual,
+  queueLanAssessments,
+  subscribeLanLiveSync,
+} from "@/lib/lan-sync-runtime";
+import { mergeAssessments } from "@/lib/lan-sync-live-merge";
 import {
   pickMeetingDirectory,
   readMeetingCsvFromDirectory,
@@ -46,8 +53,18 @@ import {
 import { YardNextRaceCountdown } from "@/components/yard-next-race-countdown";
 import { getOfficialSpForRunner, loadResultedSpStateForMeeting } from "@/lib/resulted-sp/storage";
 import { applyGearTileSelection, type GearTileCode } from "@/lib/gear";
-import type { Assessment, Race, Runner, WetBodyType, WetFeet } from "@/lib/types";
+import {
+  deriveFetlockTape,
+  fetlockHistoryStatusColor,
+  fetlockPrevFromRunner,
+} from "@/lib/fetlock";
+import type { Assessment, DefecationConsistency, Race, Runner, WetBodyType, WetFeet } from "@/lib/types";
 import { wetIsSet, wetShorthand } from "@/lib/wet";
+import {
+  DEFECATION_OPTIONS,
+  defecationLabel,
+  scoreAssessment,
+} from "@/lib/assessment-score";
 import { cn, emptyAssessment, makeKey, marks, nextNegative, nextPositive } from "@/lib/utils";
 import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
 import { enableIOS12CompatMode } from "@/lib/ios12-compat-mode";
@@ -74,25 +91,20 @@ import {
 import YardLegacyIOS12 from "@/components/yard-legacy-ios12";
 
 /** SWEAT negative row display order (layout only). */
-const SWEAT_NEG_DISPLAY_ORDER = ["BS-", "BH-", "K-", "N-"] as const;
+const SWEAT_NEG_DISPLAY_ORDER = ["N-", "BS-", "K-", "BH-"] as const;
 
 function isPositiveAssessmentFactor(factor: string): boolean {
   return factor === SWEAT_POS_KEY || factor.endsWith("+");
 }
 
-function totals(a: Assessment | undefined) {
-  const pos = a
-    ? Object.values(a.positive).reduce((sum, v) => sum + Math.max(0, v ?? 0), 0)
-    : 0;
-  const neg = a
-    ? Object.values(a.negative).reduce((sum, v) => sum + Math.abs(Math.min(0, v ?? 0)), 0)
-    : 0;
-  return { pos, neg, net: pos - neg };
+function totals(a: Assessment | undefined, runner?: Runner) {
+  const scored = scoreAssessment(a, { earMuffsWorn: runner?.earMuffsWorn ?? null, runner });
+  return { pos: scored.pos, neg: scored.neg, net: scored.net };
 }
 
-function physicalDigitAtLocation(loc: number): React.ReactNode {
+function physicalDigitAtLocation(loc: number, colorCls = "text-red-600"): React.ReactNode {
   if (loc < 1 || loc > 5) return null;
-  const textCls = "text-3xl font-bold leading-none text-red-600 tabular-nums";
+  const textCls = cn("text-3xl font-bold leading-none tabular-nums", colorCls);
   switch (loc) {
     case 1:
       return (
@@ -136,6 +148,14 @@ function renderPhysicalValue(locs: number[] | undefined): React.ReactNode {
   return <>{uniq.map((loc) => physicalDigitAtLocation(loc))}</>;
 }
 
+function renderFetlockOnRunnerTile(rec: Assessment | undefined, runner: Runner): React.ReactNode {
+  const tape = deriveFetlockTape(rec?.gear, fetlockPrevFromRunner(runner));
+  if (!tape) return null;
+  return tape.locations.map((loc) =>
+    physicalDigitAtLocation(loc, cn(fetlockHistoryStatusColor(tape.history[loc]), "yard-runner-ft-digit")),
+  );
+}
+
 /** Net = total_positive − total_negative; soft tints for outdoor readability. */
 function runnerNetBackground(net: number): string {
   if (net >= 3) return "bg-emerald-300/80";
@@ -152,9 +172,9 @@ function formatNet(n: number) {
 }
 
 const compactFactorBtn =
-  "h-auto min-h-[3.25rem] flex-col gap-0.5 rounded-xl px-1.5 py-1.5 text-center text-[0.95rem] font-bold leading-tight sm:min-h-[3.5rem] sm:px-2 sm:text-base";
-const compactMarksPos = "text-xl font-bold leading-none text-green-700 sm:text-2xl";
-const compactMarksNeg = "text-xl font-bold leading-none text-red-700 sm:text-2xl";
+  "yard-factor-btn h-auto min-h-[3.25rem] flex-col gap-0.5 rounded-xl px-1.5 py-1.5 text-center text-[0.95rem] font-bold leading-tight sm:min-h-[3.5rem] sm:px-2 sm:text-base";
+const compactMarksPos = "yard-factor-marks text-xl font-bold leading-none text-green-700 sm:text-2xl";
+const compactMarksNeg = "yard-factor-marks text-xl font-bold leading-none text-red-700 sm:text-2xl";
 const ios12FactorBtnClass =
   "yard-interactive inline-flex w-full cursor-pointer items-center justify-center gap-2 font-semibold rounded-2xl border border-slate-200 bg-white min-h-[56px]";
 
@@ -296,10 +316,16 @@ function MountingYardModernApp() {
   const [meetingLoadingPath, setMeetingLoadingPath] = useState<string | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const dataRef = useRef<Record<string, Assessment>>({});
+  const racesRef = useRef<Race[]>(DEFAULT_RACES);
+  const meetingManifestRef = useRef<MeetingManifest | null>(null);
+  const [lanPushNote, setLanPushNote] = useState("");
+  const applyingRemoteRef = useRef(false);
   const keyRef = useRef<string>("");
   const prevKeyRef = useRef<string | null>(null);
   const [gearPicker, setGearPicker] = useState<PhysicalPicker>(null);
+  const [defecationOpen, setDefecationOpen] = useState(false);
   const gearTilesRef = useRef<HTMLDivElement>(null);
+  const observationRowRef = useRef<HTMLDivElement>(null);
   const assessmentAreaRef = useRef<HTMLDivElement>(null);
   const yardRootRef = useRef<HTMLDivElement>(null);
   const bridgeHandlersRef = useRef<YardDomBridgeHandlers | null>(null);
@@ -326,13 +352,72 @@ function MountingYardModernApp() {
     dataRef.current = data;
   }, [data]);
 
+  useEffect(() => {
+    racesRef.current = races;
+  }, [races]);
+
+  useEffect(() => {
+    meetingManifestRef.current = meetingManifest;
+  }, [meetingManifest]);
+
+  useEffect(() => {
+    return subscribeLanLiveSync({
+      onAssessments: (incoming, meta) => {
+        const localId = meetingManifestRef.current?.meetingId?.trim() ?? "";
+        console.info("[lan-sync]", "react-apply-check", {
+          localMeetingId: localId,
+          remoteMeetingId: meta.meetingId,
+          revision: meta.revision,
+          remoteKeys: Object.keys(incoming).length,
+          localKeys: Object.keys(dataRef.current).length,
+        });
+        if (localId && meta.meetingId && localId !== meta.meetingId) {
+          console.info("[lan-sync]", "meetingId-mismatch", { localId, remoteMeetingId: meta.meetingId });
+          return;
+        }
+        const merged = mergeAssessments(dataRef.current, incoming);
+        if (assessmentsSnapshotEqual(dataRef.current, merged)) {
+          console.info("[lan-sync]", "react-unchanged");
+          return;
+        }
+        applyingRemoteRef.current = true;
+        dataRef.current = merged;
+        setData(merged);
+        setLanPushNote(`Synced ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`);
+        void replaceAllAssessments(merged)
+          .catch(() => undefined)
+          .finally(() => {
+            window.setTimeout(() => {
+              applyingRemoteRef.current = false;
+            }, 50);
+          });
+        console.info("[lan-sync]", "react-state-updated", {
+          meetingId: meta.meetingId,
+          sample: merged["R1-1"]
+            ? { key: "R1-1", positive: merged["R1-1"].positive, updatedAt: merged["R1-1"].updatedAt }
+            : null,
+        });
+      },
+    });
+  }, []);
+
   const persistSnapshot = useCallback(() => {
     if (shouldSkipYardPersistence()) return Promise.resolve();
     setSaveState("saving");
-    return replaceAllAssessments(dataRef.current)
+    const snapshot = dataRef.current;
+    console.info("[lan-sync]", "idb-save", {
+      meetingId: meetingManifestRef.current?.meetingId,
+      keys: Object.keys(snapshot).length,
+    });
+    return replaceAllAssessments(snapshot)
       .then(() => {
         setSaveState("saved");
         window.setTimeout(() => setSaveState("idle"), 800);
+        if (applyingRemoteRef.current) {
+          console.info("[lan-sync]", "idb-save-skip-queue", { reason: "applying-remote" });
+          return;
+        }
+        queueLanAssessments(snapshot);
       })
       .catch(() => setSaveState("error"));
   }, []);
@@ -411,6 +496,14 @@ function MountingYardModernApp() {
       if (!userInteractedRef.current && racesOk) {
         dataRef.current = loadedAssessments;
         setData(loadedAssessments);
+        console.info("[lan-sync]", "idb-loaded", {
+          meetingId: manifest?.meetingId,
+          keys: Object.keys(loadedAssessments).length,
+          r1_1: loadedAssessments["R1-1"]
+            ? { positive: loadedAssessments["R1-1"].positive, updatedAt: loadedAssessments["R1-1"].updatedAt }
+            : null,
+        });
+        queueLanAssessments(loadedAssessments);
       }
     };
 
@@ -488,6 +581,7 @@ function MountingYardModernApp() {
 
   useEffect(() => {
     setGearPicker(null);
+    setDefecationOpen(false);
   }, [raceId, selectedRunner]);
 
   useEffect(() => {
@@ -501,9 +595,9 @@ function MountingYardModernApp() {
   }, [key, persistSnapshot]);
 
   const closePhysicalPickerIfOutside = (target: EventTarget | null) => {
-    if (!gearPicker) return;
-    if (gearTilesRef.current?.contains(target as Node)) return;
-    setGearPicker(null);
+    const node = target as Node;
+    if (gearPicker && !gearTilesRef.current?.contains(node)) setGearPicker(null);
+    if (defecationOpen && !observationRowRef.current?.contains(node)) setDefecationOpen(false);
   };
 
   const handleAssessmentPress = useCallback(
@@ -559,7 +653,11 @@ function MountingYardModernApp() {
   };
 
   const selectGearLocation = (tile: GearTileCode, location: number) => {
-    updateRecord({ gear: applyGearTileSelection(record.gear, tile, location) });
+    const gear = applyGearTileSelection(record.gear, tile, location);
+    updateRecord({
+      gear,
+      fetlockTape: deriveFetlockTape(gear, fetlockPrevFromRunner(runner)),
+    });
   };
 
   const selectWetOption = (field: "bodyType" | "feet", value: WetBodyType | WetFeet) => {
@@ -573,7 +671,25 @@ function MountingYardModernApp() {
     }
   };
 
-  const { pos: totalPositive, neg: totalNegative, net } = totals(record);
+  const selectDefecation = (consistency: DefecationConsistency) => {
+    if (record.defecation?.consistency === consistency) {
+      updateRecord({ defecation: undefined });
+    } else {
+      updateRecord({ defecation: { consistency } });
+    }
+    setDefecationOpen(false);
+  };
+
+  const clearDefecation = () => {
+    updateRecord({ defecation: undefined });
+    setDefecationOpen(false);
+  };
+
+  const toggleUrination = () => {
+    updateRecord({ urinationObserved: record.urinationObserved ? undefined : true });
+  };
+
+  const { pos: totalPositive, neg: totalNegative, net } = totals(record, runner);
 
   useEffect(() => {
     if (!race) return;
@@ -777,7 +893,7 @@ function MountingYardModernApp() {
     }
   };
 
-  const raceTabCols = Math.min(Math.max(races.length, 2), 8);
+  const raceTabCols = Math.min(Math.max(races.length, 2), 10);
 
   return (
     <div
@@ -785,21 +901,22 @@ function MountingYardModernApp() {
       data-yard-root
       className="min-h-[100dvh] bg-slate-100 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] text-slate-900"
     >
-      <div className="mx-auto max-w-7xl space-y-3 p-3">
-        <header className="flex flex-col gap-4 rounded-3xl bg-white p-5 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+      <div className="yard-page mx-auto max-w-7xl space-y-3 p-3">
+        <header className="yard-chrome flex flex-col gap-4 rounded-3xl bg-white p-5 shadow-sm lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Mounting Yard</h1>
-            <p className="mt-1 text-lg text-slate-600">
+            <p className="yard-help mt-1 text-lg text-slate-600">
               Autosaves on this device. Import meeting CSV here once — Speed Map and Race Day Bias follow.
             </p>
             {meetingLabel && <p className="mt-1 text-base font-medium text-slate-700">{meetingLabel}</p>}
             {saveState === "saving" && <p className="mt-1 text-base text-slate-500">Saving…</p>}
             {saveState === "error" && <p className="mt-1 text-base text-red-600">Could not save. Try again.</p>}
           </div>
-          <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end lg:shrink-0">
+          <div className="yard-toolbar flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end lg:shrink-0">
             <div data-yard-countdown>
               <YardNextRaceCountdown races={races} meetingDate={meetingDate || undefined} />
             </div>
+            <YardLanSyncPanel lastPush={lanPushNote} />
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <input
               ref={importRef}
@@ -810,20 +927,29 @@ function MountingYardModernApp() {
             />
             <YardButton
               variant="outline"
+              className="yard-meetings-inline hidden rounded-3xl text-lg"
+              onClick={openMeetingSelector}
+            >
+              Meetings
+            </YardButton>
+            <YardButton
+              variant="outline"
               className="rounded-3xl text-lg"
               onClick={() => void handleImportMeetingFolder()}
             >
-              Import meeting folder
+              <span className="yard-btn-full">Import meeting folder</span>
+              <span className="yard-btn-short hidden">Import</span>
             </YardButton>
             <YardButton className="rounded-3xl text-lg" onClick={handleExport}>
-              Export all assessments
+              <span className="yard-btn-full">Export all assessments</span>
+              <span className="yard-btn-short hidden">Export</span>
             </YardButton>
             </div>
           </div>
         </header>
 
         <YardButton
-          className="w-full rounded-2xl text-lg"
+          className="yard-meetings-btn w-full rounded-2xl text-lg"
           onClick={openMeetingSelector}
         >
           Meetings
@@ -914,7 +1040,7 @@ function MountingYardModernApp() {
         {races.length > 1 &&
           (isIOS12() ? (
             <div
-              className="rounded-3xl bg-white p-2 shadow-sm"
+              className="yard-race-tabs rounded-3xl bg-white p-2 shadow-sm"
               style={{
                 display: "grid",
                 gridTemplateColumns: `repeat(${raceTabCols}, minmax(0, 1fr))`,
@@ -952,6 +1078,7 @@ function MountingYardModernApp() {
                 markUserInteraction();
                 selectRace(v);
               }}
+              className="yard-race-tabs"
             >
               <TabsList
                 className="rounded-3xl bg-white p-2 shadow-sm"
@@ -970,8 +1097,11 @@ function MountingYardModernApp() {
             </Tabs>
           ))}
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(280px,360px)_1fr] lg:items-start">
-          <Card className="rounded-3xl shadow-sm lg:sticky lg:top-3 lg:z-0 lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto">
+        <div
+          data-yard-workspace
+          className="grid gap-4 lg:grid-cols-[minmax(280px,360px)_1fr] lg:items-start"
+        >
+          <Card className="yard-runner-list rounded-3xl shadow-sm lg:sticky lg:top-3 lg:z-0 lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto">
             <CardContent className="space-y-3 p-4">
               <h2 className="text-lg font-bold leading-tight text-slate-800">{race?.title}</h2>
               <div className="space-y-2">
@@ -979,7 +1109,7 @@ function MountingYardModernApp() {
                   runners.map((r) => {
                     const rkey = makeKey(race.id, r.no);
                     const rec = data[rkey];
-                    const { pos, neg, net } = totals(rec);
+                    const { pos, neg, net } = totals(rec, r);
                     const active = selectedRunner === r.no;
                     const tint = runnerNetBackground(net);
                     return (
@@ -994,15 +1124,17 @@ function MountingYardModernApp() {
                               onClick: () => {
                                 markUserInteraction();
                                 setGearPicker(null);
+                                setDefecationOpen(false);
                                 setSelectedRunner(r.no);
                               },
                             }
                           : yardClick(`horse-${r.no}`, () => {
-                              setGearPicker(null);
-                              setSelectedRunner(r.no);
+                            setGearPicker(null);
+                            setDefecationOpen(false);
+                            setSelectedRunner(r.no);
                             }))}
                         className={cn(
-                          "yard-interactive w-full rounded-3xl border-2 p-4 text-left text-slate-900",
+                          "yard-interactive yard-runner-tile relative w-full rounded-3xl border-2 p-4 text-left text-slate-900",
                           !isIOS12() && "transition active:scale-[0.99]",
                           tint,
                           active ? "border-slate-900 shadow-lg ring-2 ring-slate-900 ring-offset-2 ring-offset-slate-100" : "border-slate-400/50",
@@ -1010,11 +1142,11 @@ function MountingYardModernApp() {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-3">
-                            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/90 text-xl font-bold text-slate-900 shadow-sm backdrop-blur-sm">
+                            <div className="yard-runner-no flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/90 text-xl font-bold text-slate-900 shadow-sm backdrop-blur-sm">
                               {r.no}
                             </div>
                             <div className="min-w-0">
-                              <div className="truncate text-xl font-bold leading-tight drop-shadow-sm">{r.horse}</div>
+                              <div className="yard-runner-name truncate text-xl font-bold leading-tight drop-shadow-sm">{r.horse}</div>
                               <div className="truncate text-base text-slate-800/90">
                                 {r.jockey} · {r.odds}
                               </div>
@@ -1027,6 +1159,7 @@ function MountingYardModernApp() {
                             </span>
                           </div>
                         </div>
+                        {renderFetlockOnRunnerTile(rec, r)}
                       </button>
                     );
                   })}
@@ -1042,36 +1175,44 @@ function MountingYardModernApp() {
               ? { onMouseDown: (e: React.MouseEvent) => closePhysicalPickerIfOutside(e.target) }
               : {})}
           >
-            <Card className="rounded-3xl shadow-sm">
+            <Card className="yard-horse-header rounded-3xl shadow-sm">
               <CardContent className="space-y-4 p-5">
-                <div>
+                <div className="yard-horse-identity">
                   <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
                     #{runner?.no} {runner?.horse}
+                    {runner?.earMuffsWorn === true ? (
+                      <span className="yard-em-badge ml-2 align-middle text-[0.85em] font-black tracking-wide text-red-600">
+                        EM
+                      </span>
+                    ) : null}
                   </h2>
-                  <p className="mt-2 text-lg text-slate-600">
+                  <p className="yard-horse-meta mt-2 text-lg text-slate-600">
                     Br {runner?.br} · {runner?.trainer} · {runner?.jockey} · {runner?.odds}
                   </p>
-                  <p className="mt-3 text-2xl font-semibold tabular-nums text-slate-800">
+                  {runner?.earMuffsWorn === null ? (
+                    <p className="yard-gear-unknown mt-1 text-sm font-medium text-slate-500">Gear unknown</p>
+                  ) : null}
+                  <p className="yard-horse-net mt-3 text-2xl font-semibold tabular-nums text-slate-800">
                     +{totalPositive} &nbsp; −{totalNegative} &nbsp; · net {net}
                   </p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl shadow-sm">
+            <Card className="yard-assessment-card rounded-2xl shadow-sm">
               <CardContent className="space-y-2 p-3 sm:p-4">
-                <h3 className="text-lg font-bold text-slate-900">Assessment</h3>
+                <h3 className="yard-assessment-title text-lg font-bold text-slate-900">Assessment</h3>
                 {racedayCompactGroups.map((group) => (
                   <div
                     key={group.title}
-                    className="rounded-xl border border-slate-200 bg-slate-50/90 p-2 shadow-sm"
+                    className="yard-factor-group rounded-xl border border-slate-200 bg-slate-50/90 p-2 shadow-sm"
                   >
-                    <h4 className="mb-1.5 text-[0.7rem] font-bold uppercase tracking-wide text-slate-600 sm:text-xs">
-                      {group.title}
-                    </h4>
                     {group.kind === "sweat" ? (
                       <div className="space-y-1.5">
-                        <div className="grid grid-cols-1 gap-1.5">
+                        <div className="yard-sweat-heading flex flex-col gap-1.5">
+                          <h4 className="mb-0 text-[0.7rem] font-bold uppercase tracking-wide text-slate-600 sm:text-xs">
+                            {group.title}
+                          </h4>
                           <AssessmentControl
                             className={cn(compactFactorBtn)}
                             yardFactor={SWEAT_POS_KEY}
@@ -1096,52 +1237,48 @@ function MountingYardModernApp() {
                             </AssessmentControl>
                           ))}
                         </div>
-                        <p className="text-[0.7rem] leading-snug text-slate-600 sm:text-xs">{SWEAT_LEGEND}</p>
+                        <p className="yard-sweat-legend text-[0.7rem] leading-snug text-slate-600 sm:text-xs">{SWEAT_LEGEND}</p>
                       </div>
                     ) : (
                       <div className="space-y-1.5">
-                        {group.positives.length > 0 && (
-                          <div
-                            className={cn(
-                              "grid gap-1.5",
-                              group.positives.length === 1 ? "grid-cols-1" : "grid-cols-2",
-                            )}
-                          >
-                            {group.positives.map((key) => (
-                              <AssessmentControl
-                                key={key}
-                                className={cn(compactFactorBtn)}
-                                yardFactor={key}
-                                onPress={() => handleAssessmentPress(`positive-${key}`, () => tapPositive(key))}
-                                pressProps={assessmentPress(`positive-${key}`, () => tapPositive(key))}
-                              >
-                                <span>{key}</span>
-                                <span className={compactMarksPos}>{marks(record.positive[key])}</span>
-                              </AssessmentControl>
-                            ))}
-                          </div>
-                        )}
-                        {group.negatives.length > 0 && (
-                          <div
-                            className={cn(
-                              "grid gap-1.5",
-                              group.negatives.length >= 3 ? "grid-cols-3" : "grid-cols-2",
-                            )}
-                          >
-                            {group.negatives.map((key) => (
-                              <AssessmentControl
-                                key={key}
-                                className={cn(compactFactorBtn)}
-                                yardFactor={key}
-                                onPress={() => handleAssessmentPress(`negative-${key}`, () => tapNegative({ label: key }))}
-                                pressProps={assessmentPress(`negative-${key}`, () => tapNegative({ label: key }))}
-                              >
-                                <span className="break-words">{key}</span>
-                                <span className={compactMarksNeg}>{marks(record.negative[key])}</span>
-                              </AssessmentControl>
-                            ))}
-                          </div>
-                        )}
+                        <h4 className="mb-1.5 text-[0.7rem] font-bold uppercase tracking-wide text-slate-600 sm:text-xs">
+                          {group.title}
+                        </h4>
+                        <div
+                          className={cn(
+                            "yard-factor-buttons grid gap-1.5",
+                            group.positives.length + group.negatives.length >= 4
+                              ? "grid-cols-4"
+                              : group.positives.length + group.negatives.length === 3
+                                ? "grid-cols-3"
+                                : "grid-cols-2",
+                          )}
+                        >
+                          {group.positives.map((key) => (
+                            <AssessmentControl
+                              key={key}
+                              className={cn(compactFactorBtn)}
+                              yardFactor={key}
+                              onPress={() => handleAssessmentPress(`positive-${key}`, () => tapPositive(key))}
+                              pressProps={assessmentPress(`positive-${key}`, () => tapPositive(key))}
+                            >
+                              <span>{key}</span>
+                              <span className={compactMarksPos}>{marks(record.positive[key])}</span>
+                            </AssessmentControl>
+                          ))}
+                          {group.negatives.map((key) => (
+                            <AssessmentControl
+                              key={key}
+                              className={cn(compactFactorBtn)}
+                              yardFactor={key}
+                              onPress={() => handleAssessmentPress(`negative-${key}`, () => tapNegative({ label: key }))}
+                              pressProps={assessmentPress(`negative-${key}`, () => tapNegative({ label: key }))}
+                            >
+                              <span className="break-words">{key}</span>
+                              <span className={compactMarksNeg}>{marks(record.negative[key])}</span>
+                            </AssessmentControl>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -1149,10 +1286,80 @@ function MountingYardModernApp() {
               </CardContent>
             </Card>
 
-            <Card className="rounded-3xl shadow-sm">
+            <div ref={observationRowRef} className="yard-observation-row relative z-[40] grid grid-cols-2 gap-1.5">
+              <div className="relative">
+                <AssessmentControl
+                  variant={record.defecation ? "default" : "outline"}
+                  className={cn(compactFactorBtn)}
+                  onPress={() =>
+                    handleAssessmentPress("defecation", () => {
+                      setGearPicker(null);
+                      setDefecationOpen((open) => !open);
+                    })
+                  }
+                  pressProps={assessmentPress("defecation", () => {
+                    setGearPicker(null);
+                    setDefecationOpen((open) => !open);
+                  })}
+                >
+                  <span>{record.defecation ? defecationLabel(record.defecation.consistency) : "DEF"}</span>
+                </AssessmentControl>
+                {defecationOpen && (
+                  <div
+                    className="absolute left-0 right-0 top-full z-[60] mt-1 space-y-1 rounded-2xl border-2 border-slate-200 bg-white p-2 shadow-lg"
+                    role="listbox"
+                    aria-label="Defecation consistency"
+                  >
+                    {DEFECATION_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        style={isIOS12() ? IOS12_TAP_BUTTON_STYLE : undefined}
+                        className={cn(
+                          "flex w-full rounded-xl px-3 py-2.5 text-left text-base font-semibold hover:bg-slate-100 active:bg-slate-200",
+                          !isIOS12() && "touch-manipulation transition",
+                          record.defecation?.consistency === opt.value && "bg-slate-100 ring-2 ring-slate-900",
+                        )}
+                        {...(isIOS12()
+                          ? {
+                              onClick: () =>
+                                handleAssessmentPress(`defecation-${opt.value}`, () => selectDefecation(opt.value)),
+                            }
+                          : assessmentPress(`defecation-${opt.value}`, () => selectDefecation(opt.value)))}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      style={isIOS12() ? IOS12_TAP_BUTTON_STYLE : undefined}
+                      className={cn(
+                        "flex w-full rounded-xl px-3 py-2.5 text-left text-base font-semibold text-slate-600 hover:bg-slate-100",
+                        !isIOS12() && "touch-manipulation transition",
+                      )}
+                      {...(isIOS12()
+                        ? { onClick: () => handleAssessmentPress("defecation-clear", clearDefecation) }
+                        : assessmentPress("defecation-clear", clearDefecation))}
+                    >
+                      Clear
+                    </button>
+                  </div>
+                )}
+              </div>
+              <AssessmentControl
+                variant={record.urinationObserved ? "default" : "outline"}
+                className={cn(compactFactorBtn, record.urinationObserved && "ring-2 ring-amber-500")}
+                onPress={() => handleAssessmentPress("urination", toggleUrination)}
+                pressProps={assessmentPress("urination", toggleUrination)}
+              >
+                <span>URI</span>
+              </AssessmentControl>
+            </div>
+
+            <Card className="yard-physical-card rounded-3xl shadow-sm">
               <CardContent className="space-y-4 p-5">
                 <h3 className="text-xl font-bold">Physical</h3>
-                <div ref={gearTilesRef} className="grid grid-cols-2 gap-4">
+                <div ref={gearTilesRef} className="yard-physical-grid grid grid-cols-2 gap-4">
                   {gearTiles.map((item) => {
                     const locs = record.gear[item.code];
                     const hasLocs = (locs?.length ?? 0) > 0;
@@ -1161,7 +1368,7 @@ function MountingYardModernApp() {
                       <div key={item.code} className="relative">
                         <AssessmentControl
                           variant={hasLocs ? "default" : "outline"}
-                          className="relative h-auto min-h-[6.25rem] w-full flex-col justify-center gap-2 rounded-3xl py-5 text-lg"
+                          className="yard-physical-tile relative h-auto min-h-[6.25rem] w-full flex-col justify-center gap-2 rounded-3xl py-5 text-lg"
                           onPress={() =>
                             handleAssessmentPress(`gear-${item.code}`, () =>
                               setGearPicker((p) => (p === item.code ? null : item.code)),
@@ -1173,7 +1380,7 @@ function MountingYardModernApp() {
                         >
                           <span className="text-2xl font-bold tracking-tight">{item.code}</span>
                           <span className="text-center text-base leading-snug">{item.label}</span>
-                          {renderPhysicalValue(locs)}
+                          {item.code === "FT" ? null : renderPhysicalValue(locs)}
                         </AssessmentControl>
                         {open && (
                           <div
@@ -1224,7 +1431,7 @@ function MountingYardModernApp() {
                       <div key={wetTile.code} className="relative">
                         <AssessmentControl
                           variant={hasWet ? "default" : "outline"}
-                          className="relative h-auto min-h-[6.25rem] w-full flex-col justify-center gap-2 rounded-3xl py-5 text-lg"
+                          className="yard-physical-tile relative h-auto min-h-[6.25rem] w-full flex-col justify-center gap-2 rounded-3xl py-5 text-lg"
                           onPress={() =>
                             handleAssessmentPress("gear-wet", () => setGearPicker((p) => (p === "WET" ? null : "WET")))
                           }
@@ -1312,13 +1519,13 @@ function MountingYardModernApp() {
                   })()}
                 </div>
                 <label className="block">
-                  <span className="mb-2 block text-lg font-semibold text-slate-800">Notes</span>
+                  <span className="yard-notes-label mb-2 block text-lg font-semibold text-slate-800">Notes</span>
                   <textarea
                     value={record.notes}
                     onChange={(e) => updateRecord({ notes: e.target.value })}
                     placeholder="Quick note…"
                     rows={3}
-                    className="w-full rounded-3xl border-2 border-slate-200 bg-white p-4 text-lg outline-none focus:border-slate-900"
+                    className="yard-notes w-full rounded-3xl border-2 border-slate-200 bg-white p-4 text-lg outline-none focus:border-slate-900"
                   />
                 </label>
               </CardContent>

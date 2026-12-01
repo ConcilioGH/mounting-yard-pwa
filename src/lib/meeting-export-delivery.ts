@@ -5,6 +5,7 @@ import {
 } from "@/lib/meeting-export";
 import { loadMeetingDirectoryHandle } from "@/lib/meeting-folder-handle";
 import { loadMeetingManifest } from "@/lib/meeting-coordination";
+import { pushExportToLanSync } from "@/lib/lan-sync-client";
 
 export type DeliverMeetingExportOptions = {
   fallbackTrack?: string;
@@ -90,6 +91,11 @@ export async function deliverMeetingExport(
   }
 
   if (folderPath) {
+    const lan = await pushExportToLanSync({ folderPath, filename, content });
+    if (lan.ok) {
+      console.log("EXPORT PATH:", lan.savedTo || `${folderPath.replace(/\/+$/, "")}/${filename}`);
+      return;
+    }
     const wrote = await writeViaApi(folderPath, filename, content);
     if (wrote) {
       console.log("EXPORT PATH:", `${folderPath.replace(/\/+$/, "")}/${filename}`);

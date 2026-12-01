@@ -32,6 +32,12 @@ yarn-error.log*
 .env
 .env*.local
 
+# laptop LAN sync (certs + token)
+.lan-sync/
+*.pfx
+*.key
+**/live-sync.json
+
 # PWA / Workbox
 /public/sw.js
 /public/workbox-*.js

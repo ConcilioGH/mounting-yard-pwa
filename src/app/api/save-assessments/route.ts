@@ -72,6 +72,8 @@ export async function POST(request: Request) {
       score: item.score,
       factors: item.factors ?? {},
       physical: item.physical ?? {},
+      defecationConsistency: item.defecationConsistency,
+      urinationObserved: item.urinationObserved,
       notes: item.notes ?? "",
     });
   }

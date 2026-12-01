@@ -1,0 +1,393 @@
+/**
+ * 2022 M2 iPad Pro 12.9" portrait (1024×1366 CSS px).
+ * Landscape and narrower phones keep the default layout.
+ */
+@media (orientation: portrait) and (min-width: 1024px) {
+  .yard-route {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .yard-route [aria-label="Main"] {
+    flex-shrink: 0;
+    padding-top: calc(0.25rem + env(safe-area-inset-top));
+    padding-bottom: 0.25rem;
+  }
+
+  .yard-route [aria-label="Main"] a[href] {
+    min-height: 2.75rem;
+  }
+
+  [data-yard-root] {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    overflow: hidden;
+    padding-bottom: calc(3.6rem + env(safe-area-inset-bottom));
+    padding-top: 0;
+  }
+
+  [data-yard-root] .yard-page {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    height: 100%;
+    min-height: 0;
+    padding: 0.2rem;
+  }
+
+  [data-yard-root] .yard-chrome {
+    flex-shrink: 0;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.75rem;
+  }
+
+  [data-yard-root] .yard-chrome h1 {
+    font-size: 0.95rem;
+    line-height: 1.1;
+  }
+
+  [data-yard-root] .yard-help {
+    display: none;
+  }
+
+  [data-yard-root] .yard-chrome p {
+    margin-top: 0.1rem;
+    font-size: 0.8rem;
+    line-height: 1.2;
+  }
+
+  [data-yard-root] .yard-chrome .yard-toolbar {
+    gap: 0.35rem;
+  }
+
+  [data-yard-root] .yard-lan-sync-chip {
+    min-height: 2.75rem;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.75rem;
+    border-radius: 0.85rem;
+  }
+
+  [data-yard-root] .yard-chrome .yard-toolbar button {
+    min-height: 2.75rem;
+    border-radius: 0.85rem;
+    font-size: 0.9rem;
+    padding-left: 0.7rem;
+    padding-right: 0.7rem;
+  }
+
+  [data-yard-countdown] > div {
+    min-width: 8.5rem;
+    padding: 0.3rem 0.55rem;
+  }
+
+  [data-yard-countdown] .font-mono {
+    font-size: 1.65rem !important;
+  }
+
+  [data-yard-root] .yard-meetings-btn {
+    display: none;
+  }
+
+  [data-yard-root] .yard-meetings-inline {
+    display: inline-flex !important;
+  }
+
+  [data-yard-root] .yard-race-tabs {
+    flex-shrink: 0;
+  }
+
+  [data-yard-root] .yard-race-tabs [role="tablist"],
+  [data-yard-root] .yard-race-tabs > div {
+    padding: 0.15rem;
+    border-radius: 0.75rem;
+    gap: 0.15rem !important;
+  }
+
+  [data-yard-root] .yard-race-tabs button,
+  [data-yard-root] .yard-race-tabs [role="tab"] {
+    min-height: 2.5rem;
+    border-radius: 0.6rem;
+    font-size: 0.85rem;
+    padding-left: 0.15rem;
+    padding-right: 0.15rem;
+  }
+
+  [data-yard-workspace] {
+    flex: 1 1 auto;
+    min-height: 0;
+    align-items: stretch;
+    gap: 0.45rem;
+    grid-template-columns: minmax(15.5rem, 17.5rem) minmax(0, 1fr);
+  }
+
+  [data-yard-root] .yard-runner-list {
+    max-height: none;
+    height: 100%;
+    overflow-y: auto;
+    border-radius: 0.85rem;
+    position: relative;
+    top: auto;
+  }
+
+  [data-yard-root] .yard-runner-list > div {
+    padding: 0.55rem;
+    gap: 0.4rem;
+  }
+
+  [data-yard-root] .yard-runner-list h2 {
+    font-size: 0.9rem;
+  }
+
+  [data-yard-root] .yard-runner-list .yard-runner-tile {
+    padding: 0.45rem 0.55rem;
+    border-radius: 0.85rem;
+  }
+
+  [data-yard-root] .yard-runner-list .yard-runner-no {
+    height: 2.5rem;
+    width: 2.5rem;
+    font-size: 1rem;
+    border-radius: 0.65rem;
+  }
+
+  [data-yard-root] .yard-runner-list .yard-runner-name {
+    font-size: 1rem;
+  }
+
+  [data-yard-root] .yard-runner-list .yard-runner-ft-digit {
+    font-size: 1.15rem;
+  }
+
+  [data-yard-assessment] {
+    min-height: 0;
+    height: 100%;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  [data-yard-root] .yard-horse-header,
+  [data-yard-root] .yard-assessment-card > div,
+  [data-yard-root] .yard-physical-card > div {
+    padding: 0.4rem 0.5rem !important;
+    gap: 0.3rem !important;
+  }
+
+  [data-yard-root] .yard-horse-header {
+    border-radius: 0.85rem;
+    flex: 0 0 auto;
+  }
+
+  [data-yard-root] .yard-horse-identity {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+  }
+
+  [data-yard-root] .yard-horse-header h2 {
+    font-size: 1.05rem;
+    line-height: 1.15;
+    min-width: 0;
+  }
+
+  [data-yard-root] .yard-horse-meta {
+    display: none;
+  }
+
+  [data-yard-root] .yard-horse-net {
+    margin-top: 0;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+
+  [data-yard-root] .yard-em-badge {
+    margin-left: 0.35rem;
+    font-size: 0.85rem;
+  }
+
+  [data-yard-root] .yard-gear-unknown {
+    margin-top: 0;
+    font-size: 0.7rem;
+    line-height: 1;
+  }
+
+  [data-yard-root] .yard-assessment-card,
+  [data-yard-root] .yard-physical-card {
+    border-radius: 0.85rem;
+  }
+
+  [data-yard-root] .yard-assessment-card {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  [data-yard-root] .yard-assessment-card > div {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem !important;
+  }
+
+  [data-yard-root] .yard-assessment-card > div > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.2rem;
+  }
+
+  [data-yard-root] .yard-assessment-title {
+    display: none;
+  }
+
+  [data-yard-root] .yard-factor-group {
+    padding: 0.06rem 0.2rem;
+    border-radius: 0.45rem;
+    flex: 0 0 auto;
+  }
+
+  [data-yard-root] .yard-factor-buttons {
+    display: flex !important;
+    flex-wrap: nowrap;
+    gap: 0.2rem;
+  }
+
+  [data-yard-root] .yard-factor-buttons .yard-factor-btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  [data-yard-root] .yard-factor-group .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.2rem;
+  }
+
+  [data-yard-root] .yard-factor-group h4 {
+    margin-bottom: 0.15rem;
+    font-size: 0.62rem;
+  }
+
+  [data-yard-root] .yard-sweat-heading {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  [data-yard-root] .yard-sweat-heading h4 {
+    margin-bottom: 0;
+    min-width: 3.2rem;
+  }
+
+  [data-yard-root] .yard-sweat-heading .yard-factor-btn {
+    flex: 1;
+  }
+
+  [data-yard-root] .yard-sweat-legend {
+    display: none;
+  }
+
+  [data-yard-root] .yard-observation-row {
+    flex: 0 0 auto;
+    gap: 0.3rem;
+    margin-top: 0.1rem;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  [data-yard-root] .yard-observation-row > div,
+  [data-yard-root] .yard-observation-row .yard-factor-btn {
+    width: 100%;
+  }
+
+  [data-yard-root] .yard-factor-btn {
+    min-height: 2.75rem !important;
+    padding: 0.2rem 0.3rem !important;
+    font-size: 0.8rem !important;
+    border-radius: 0.55rem !important;
+    gap: 0 !important;
+  }
+
+  [data-yard-root] .yard-factor-marks {
+    font-size: 0.95rem !important;
+  }
+
+  [data-yard-root] .yard-physical-card {
+    flex: 0 0 auto;
+  }
+
+  [data-yard-root] .yard-physical-card h3 {
+    display: none;
+  }
+
+  [data-yard-root] .yard-physical-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+
+  [data-yard-root] .yard-physical-tile {
+    min-height: 3.6rem !important;
+    padding-top: 0.3rem !important;
+    padding-bottom: 0.3rem !important;
+    border-radius: 0.75rem !important;
+    gap: 0.1rem !important;
+    font-size: 0.85rem !important;
+  }
+
+  [data-yard-root] .yard-physical-tile > span:first-child {
+    font-size: 1.05rem !important;
+  }
+
+  [data-yard-root] .yard-physical-tile > span:nth-child(2) {
+    font-size: 0.72rem !important;
+    line-height: 1.1;
+  }
+
+  [data-yard-root] .yard-physical-tile .text-3xl {
+    font-size: 1.15rem;
+  }
+
+  [data-yard-root] .yard-notes-label {
+    display: none;
+  }
+
+  [data-yard-root] .yard-notes {
+    height: 2.4rem;
+    min-height: 2.4rem;
+    max-height: 2.4rem;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.85rem;
+    border-radius: 0.75rem;
+    resize: none;
+  }
+
+  [data-yard-root] .yard-btn-full {
+    display: none;
+  }
+
+  [data-yard-root] .yard-btn-short {
+    display: inline !important;
+  }
+
+  [data-yard-bottom-nav] {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  [data-yard-bottom-nav] > div {
+    padding: 0.35rem 0.5rem;
+    gap: 0.4rem;
+  }
+
+  [data-yard-bottom-nav] button {
+    min-height: 2.75rem !important;
+    border-radius: 0.85rem !important;
+    font-size: 1rem !important;
+  }
+}

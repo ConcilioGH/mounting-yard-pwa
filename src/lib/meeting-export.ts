@@ -128,3 +128,13 @@ export function buildMeetingExportFilename(
   }
   return `${track}_${date}_${kind}.csv`;
 }
+
+export function buildMeetingDatasetFilename(
+  kind: "resulted-sp" | "race-day-bias",
+  manifest: MeetingManifest | null,
+  options?: { fallbackTrack?: string },
+): string {
+  const track = resolveExportTrack(manifest, options?.fallbackTrack);
+  const date = resolveExportDate(manifest);
+  return `${track}_${date}_${kind}.json`;
+}

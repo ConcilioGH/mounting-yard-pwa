@@ -10,6 +10,9 @@ import {
 import { buildBiasDetailCsv, buildBiasSummaryCsv } from "@/lib/race-day-bias/export";
 import { buildRaceFieldSizeMap } from "@/lib/race-day-bias/field-size";
 import { deliverMeetingExport } from "@/lib/meeting-export-delivery";
+import { pullBiasAndSpFromLaptop } from "@/lib/lan-sync-datasets";
+import { YardLanSyncPanel } from "@/components/yard-lan-sync-panel";
+import { queueLanBias, subscribeLanLiveSync } from "@/lib/lan-sync-runtime";
 import { loadAllRaces } from "@/lib/db";
 import { sanitizePositionCodeInput } from "@/lib/race-day-bias/lane";
 import { parseSp, sanitizeSpInput } from "@/lib/race-day-bias/sp";
@@ -21,7 +24,7 @@ import {
   removeLegacyBiasStorageKeys,
   saveRaceDayBiasStateForMeeting,
 } from "@/lib/race-day-bias/storage";
-import { loadResultedSpStateForMeeting } from "@/lib/resulted-sp/storage";
+import { loadResultedSpStateForMeeting, saveResultedSpStateForMeeting } from "@/lib/resulted-sp/storage";
 import { RESULTED_SP_UPDATED_EVENT } from "@/lib/resulted-sp/types";
 import { loadActiveIpadYardRaces, reconcileMeetingRaces } from "@/lib/resulted-sp/active-races";
 import {
@@ -108,6 +111,7 @@ export default function RaceDayBiasApp() {
   const stateRef = useRef(state);
   stateRef.current = state;
   const biasHydratedRef = useRef(false);
+  const applyingRemoteRef = useRef(false);
   const spInputRef = useRef<HTMLInputElement>(null);
   const codeInputRef = useRef<HTMLInputElement>(null);
 
@@ -127,6 +131,7 @@ export default function RaceDayBiasApp() {
         rows: stateRef.current.races.length,
       });
       setSaveState("saved");
+      if (!applyingRemoteRef.current) queueLanBias(stateRef.current);
     } catch (error) {
       console.warn("[bias-debug] save failed", error);
       setSaveState("error");
@@ -191,8 +196,10 @@ export default function RaceDayBiasApp() {
           }
           return;
         }
-        const loaded = loadBiasStateForManifest(manifest);
+        let loaded = loadBiasStateForManifest(manifest);
         const { biasKey, loadedExisting, meetingId } = loadRaceDayBiasStateForMeeting(manifest.meetingId);
+        const pulled = await pullBiasAndSpFromLaptop(manifest);
+        if (pulled.bias) loaded = pulled.bias;
         logBiasStorageDebug(meetingId, biasKey, loadedExisting, loaded.races.length);
         console.log("[bias-debug] hydrate loaded", {
           meetingId,
@@ -256,6 +263,33 @@ export default function RaceDayBiasApp() {
   }, [state, persist]);
 
   useEffect(() => {
+    return subscribeLanLiveSync({
+      onBias: (incoming, meta) => {
+        const localId = loadMeetingManifest()?.meetingId?.trim() ?? "";
+        if (localId && meta.meetingId && localId !== meta.meetingId) {
+          console.info("[lan-sync]", "bias-meetingId-mismatch", { localId, remote: meta.meetingId });
+          return;
+        }
+        if (JSON.stringify(stateRef.current) === JSON.stringify(incoming)) return;
+        applyingRemoteRef.current = true;
+        stateRef.current = incoming;
+        setState(incoming);
+        if (localId) saveRaceDayBiasStateForMeeting(localId, incoming);
+        console.info("[lan-sync]", "bias-react-updated", { meetingId: meta.meetingId, revision: meta.revision });
+        window.setTimeout(() => {
+          applyingRemoteRef.current = false;
+        }, 50);
+      },
+      onResultedSp: (incoming, meta) => {
+        const localId = loadMeetingManifest()?.meetingId?.trim() ?? "";
+        if (localId && meta.meetingId && localId !== meta.meetingId) return;
+        saveResultedSpStateForMeeting(incoming);
+        console.info("[lan-sync]", "sp-storage-updated", { meetingId: meta.meetingId, revision: meta.revision });
+      },
+    });
+  }, []);
+
+  useEffect(() => {
     const flushCurrentBias = () => {
       if (!biasHydratedRef.current) return;
       const manifest = loadMeetingManifest();
@@ -289,9 +323,11 @@ export default function RaceDayBiasApp() {
   const showImportPrompt = state.races.length === 0;
 
   const saveCell = (raceNo: string, field: PositionField, slot: FinisherSlot) => {
+    const editedAt = new Date().toISOString();
     const next: FinisherSlot = {
       positionCode: sanitizePositionCodeInput(slot.positionCode),
       sp: sanitizeSpInput(slot.sp),
+      updatedAt: editedAt,
     };
     console.log("[bias-debug] input changed", {
       raceNo,
@@ -301,9 +337,10 @@ export default function RaceDayBiasApp() {
     });
     const nextState: RaceDayBiasState = {
       ...stateRef.current,
+      updatedAt: editedAt,
       races: stateRef.current.races.map((race) => {
         if (race.raceNo !== raceNo) return race;
-        return { ...race, [field]: next };
+        return { ...race, [field]: next, updatedAt: editedAt };
       }),
     };
     stateRef.current = nextState;
@@ -318,6 +355,7 @@ export default function RaceDayBiasApp() {
         setSaveState("saving");
         saveRaceDayBiasStateForMeeting(manifest.meetingId, nextState);
         setSaveState("saved");
+        if (!applyingRemoteRef.current) queueLanBias(nextState);
       } catch (error) {
         console.warn("[bias-debug] immediate cell save failed", error);
         setSaveState("error");
@@ -401,6 +439,7 @@ export default function RaceDayBiasApp() {
               className="min-h-[3rem] flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3 text-base text-slate-100"
             />
           </label>
+          <YardLanSyncPanel appearance="dark" />
         </div>
         {!showImportPrompt && (
           <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-stretch">

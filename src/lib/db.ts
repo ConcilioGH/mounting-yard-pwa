@@ -7,6 +7,8 @@ import { DEFAULT_RACES } from "./constants";
 import { normalizeGearFromStorage } from "./gear";
 import { normalizeWetFromStorage } from "./wet";
 import { emptyAssessment } from "./utils";
+import { normalizeDefecationFromStorage, normalizeUrinationObserved } from "./assessment-score";
+import { normalizeFetlockTapeFromStorage } from "./fetlock";
 
 const DB_NAME = "mounting-yard-assessment";
 const DB_VERSION = 1;
@@ -107,6 +109,9 @@ export async function loadAllAssessments(): Promise<Record<string, Assessment>> 
           negative: raw.negative ?? {},
           gear: normalizeGearFromStorage(raw.gear),
           wet: normalizeWetFromStorage(raw.wet),
+          defecation: normalizeDefecationFromStorage(raw.defecation),
+          urinationObserved: normalizeUrinationObserved(raw.urinationObserved),
+          fetlockTape: normalizeFetlockTapeFromStorage(raw.fetlockTape),
           notes: raw.notes ?? "",
           updatedAt: raw.updatedAt ?? new Date().toISOString(),
         };
@@ -158,7 +163,10 @@ export function mergeAssessment(patch: Partial<Assessment>, base?: Assessment): 
     positive: patch.positive ?? b.positive,
     negative: patch.negative ?? b.negative,
     gear: patch.gear ?? b.gear,
-    wet: patch.wet ?? b.wet,
+    wet: "wet" in patch ? patch.wet : b.wet,
+    defecation: "defecation" in patch ? patch.defecation : b.defecation,
+    urinationObserved: "urinationObserved" in patch ? patch.urinationObserved : b.urinationObserved,
+    fetlockTape: "fetlockTape" in patch ? patch.fetlockTape : b.fetlockTape,
     notes: patch.notes ?? b.notes,
     updatedAt: new Date().toISOString(),
   };

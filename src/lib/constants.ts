@@ -29,9 +29,9 @@ export const DEFAULT_RACES: Race[] = [
 ];
 
 export const SWEAT_POS_KEY = "Clean+" as const;
-export const SWEAT_NEG_ROW = ["BH-", "K-", "N-", "BS-"] as const;
+export const SWEAT_NEG_ROW = ["N-", "BS-", "K-", "BH-"] as const;
 
-export const SWEAT_LEGEND = "BH = Behind · K = Kidney · N = Neck · BS = Body/Saddlecloth";
+export const SWEAT_LEGEND = "N = Neck · BS = Body/Saddlecloth · K = Kidney · BH = Behind";
 
 /** Compact raceday scan layout: short keys = JSON keys in positive/negative. */
 export type RacedayCompactGroup =

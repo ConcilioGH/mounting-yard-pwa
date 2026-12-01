@@ -12,6 +12,7 @@ import {
   type ResultedSpPollerHandle,
 } from "@/lib/resulted-sp/poller";
 import { loadResultedSpStateForMeeting } from "@/lib/resulted-sp/storage";
+import { exportResultedSpCsv } from "@/lib/resulted-sp/poller";
 import { RESULTED_SP_UPDATED_EVENT, type ResultedSpMeetingState } from "@/lib/resulted-sp/types";
 
 function formatImportedTime(iso: string | undefined): string {
@@ -128,15 +129,25 @@ export function ResultedSpStatusPanel({
           <h3 className={cn("font-semibold", dark ? "text-slate-100" : "text-slate-900")}>Resulted SP</h3>
           {dark && <p className="text-xs text-slate-400">Automatically fills empty SP fields below.</p>}
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={!poller || busyRace != null}
-          onClick={() => void poller?.checkNow()}
-        >
-          Check now
-        </Button>
+        <div className="flex flex-wrap gap-1">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!poller || busyRace != null}
+            onClick={() => void poller?.checkNow()}
+          >
+            Check now
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void exportResultedSpCsv(state, manifest)}
+          >
+            Export SP CSV
+          </Button>
+        </div>
       </div>
       <ul className="space-y-2">
         {schedule.map((entry) => {

@@ -24,11 +24,14 @@ const OUTPUT_COLUMNS = [
   "horse",
   "horse_name",
   "name",
+  "horse_code",
   "barrier",
   "trainer",
   "jockey",
   "odds",
   "w_ir",
+  "ear_muffs_worn",
+  "fetlock_prev",
   "source",
 ];
 
@@ -307,12 +310,6 @@ function normalizeHorseNameForMatch(horse) {
     .replace(/[^A-Z0-9]+/g, "");
 }
 
-function sameHorse(a, b) {
-  const left = normalizeHorseNameForMatch(a);
-  const right = normalizeHorseNameForMatch(b);
-  return Boolean(left && right && left === right);
-}
-
 function restoreHorseNameCase(value) {
   const raw = String(value || "").trim();
   if (!raw || raw !== raw.toUpperCase() || !/[A-Z]/.test(raw)) return raw;
@@ -470,22 +467,37 @@ function extractFieldRows(root, pdfSource) {
   return parseCsvFile(extractedCsvPath);
 }
 
-function mergeRows(fieldRows, speedproxyRows, spMetaByRace, meetingMeta, folderTrack, options = {}) {
-  const { source = "racenet", matchByHorse = false } = options;
-  const speedByRunnerKey = new Map();
+function speedproxyMatcher(speedproxyRows) {
   const speedByHorseKey = new Map();
   for (const row of speedproxyRows) {
     const raceNo = String(row.race_no || "").trim();
     const no = String(row.no || "").trim().replace(/^0+/, "") || "0";
     const horse = cleanHtmlText(String(row.horse || "").trim());
     if (!raceNo || !no) continue;
-    speedByRunnerKey.set(runnerKey(raceNo, no), row);
-    if (horse) speedByHorseKey.set(horseMatchKey(raceNo, horse), row);
+    if (!normalizeHorseNameForMatch(horse)) continue;
+    const key = horseMatchKey(raceNo, horse);
+    if (!speedByHorseKey.has(key)) speedByHorseKey.set(key, []);
+    speedByHorseKey.get(key).push(row);
   }
+  return (raceNo, no, horse) => {
+    const candidates = speedByHorseKey.get(horseMatchKey(raceNo, horse)) || [];
+    if (candidates.length === 1) return candidates[0];
+    const numbered = candidates.filter((row) => runnerKey(raceNo, row.no) === runnerKey(raceNo, no));
+    return numbered.length === 1 ? numbered[0] : undefined;
+  };
+}
 
+function speedFigure(row) {
+  const value = String(row?.w_ir ?? "").trim();
+  return value && /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value) && Number.isFinite(Number(value)) ? value : "";
+}
+
+function mergeRows(fieldRows, speedproxyRows, spMetaByRace, meetingMeta, folderTrack, options = {}) {
+  const { source = "racenet" } = options;
+  const matchSpeedproxy = speedproxyMatcher(speedproxyRows);
   const merged = [];
   const missingWir = [];
-  const matchedSpeedproxyKeys = new Set();
+  const matchedSpeedproxyRows = new Set();
 
   for (const row of fieldRows) {
     const raceNo = String(row.race_no || "").trim();
@@ -494,23 +506,21 @@ function mergeRows(fieldRows, speedproxyRows, spMetaByRace, meetingMeta, folderT
     // "e" to emergencies (for example 18e), while the official saddlecloth
     // number and Speedproxy identity remain 18.
     const runnerNo = String(row.no || "").trim().replace(/[eE]$/, "").replace(/^0+/, "") || "0";
-    const numberedCandidate = speedByRunnerKey.get(runnerKey(raceNo, runnerNo));
-    let sp = numberedCandidate && sameHorse(numberedCandidate.horse, horseClean)
-      ? numberedCandidate
-      : speedByHorseKey.get(horseMatchKey(raceNo, horseClean));
-    if (!sp && (matchByHorse || source === "risa")) {
-      sp = speedByHorseKey.get(horseMatchKey(raceNo, horseClean));
-    }
-    const wIr = sp ? String(sp.w_ir || "").trim() : "";
+    const sp = matchSpeedproxy(raceNo, runnerNo, horseClean);
+    const wIr = speedFigure(sp);
     if (sp) {
-      matchedSpeedproxyKeys.add(runnerKey(String(sp.race_no || "").trim(), sp.no));
-      matchedSpeedproxyKeys.add(horseMatchKey(String(sp.race_no || "").trim(), sp.horse));
+      matchedSpeedproxyRows.add(sp);
     }
     const spMeta = spMetaByRace.get(raceNo) || {};
     const fields = resolveRaceFields(row, spMeta, meetingMeta, folderTrack);
 
     if (!wIr) {
-      missingWir.push({ race_no: raceNo, runner_no: runnerNo, horse: horseClean });
+      missingWir.push({
+        race_no: raceNo, runner_no: runnerNo, horse: horseClean,
+        reason: !sp ? "unresolved Speedproxy match"
+          : /^(?:NA|N\/A)?$/i.test(String(sp.w_ir ?? "").trim())
+            ? "no source figure" : "invalid source figure",
+      });
     }
 
     merged.push({
@@ -535,30 +545,18 @@ function mergeRows(fieldRows, speedproxyRows, spMetaByRace, meetingMeta, folderT
       jockey: String(row.jockey || "").trim(),
       odds: String(row.odds || "").trim(),
       w_ir: wIr,
+      ear_muffs_worn: "unknown",
       source,
     });
   }
 
-  const fieldRunnerKeys = new Set(fieldRows.map((r) => runnerKey(r.race_no, r.no)));
-  const fieldHorseKeys = new Set(
-    fieldRows.map((r) => horseMatchKey(r.race_no, cleanFieldHorseName(String(r.horse || "").trim(), source))),
-  );
-  const unmatchedSeen = new Set();
   const unmatchedSpeedproxy = [];
   for (const row of speedproxyRows) {
     const raceNo = String(row.race_no || "").trim();
     const no = String(row.no || "").trim().replace(/^0+/, "") || "0";
     const horse = cleanHtmlText(String(row.horse || "").trim());
     if (!raceNo || !no) continue;
-    const runnerMatchKey = runnerKey(raceNo, no);
-    const horseKey = horseMatchKey(raceNo, horse);
-    const matchedField =
-      fieldRunnerKeys.has(runnerMatchKey) ||
-      (source === "risa" && fieldHorseKeys.has(horseKey)) ||
-      matchedSpeedproxyKeys.has(runnerMatchKey) ||
-      matchedSpeedproxyKeys.has(horseKey);
-    if (!matchedField && !unmatchedSeen.has(runnerMatchKey)) {
-      unmatchedSeen.add(runnerMatchKey);
+    if (!matchedSpeedproxyRows.has(row)) {
       unmatchedSpeedproxy.push({
         race_no: raceNo,
         no,
@@ -599,9 +597,7 @@ function validateSpeedproxyMeeting(fieldRows, speedproxyRows, spMetaByRace, opti
     throw new Error(`Speedproxy race-distance validation failed: ${distanceErrors.join("; ")}`);
   }
 
-  const proxyHorseKeys = new Set(
-    speedproxyRows.map((row) => horseMatchKey(row.race_no, row.horse)),
-  );
+  const matchSpeedproxy = speedproxyMatcher(speedproxyRows);
   // Coverage is field identity only. A matched horse with blank w_ir is valid
   // (for example, a first starter or an entire debutant race).
   const totals = new Map();
@@ -612,14 +608,12 @@ function validateSpeedproxyMeeting(fieldRows, speedproxyRows, spMetaByRace, opti
     if (!totals.has(raceNo)) totals.set(raceNo, { total: 0, matched: 0 });
     const bucket = totals.get(raceNo);
     bucket.total += 1;
-    const horse = cleanFieldHorseName(String(row.horse || "").trim(), "racenet");
-    if (proxyHorseKeys.has(horseMatchKey(raceNo, horse))) {
+    const horse = cleanFieldHorseName(String(row.horse || "").trim(), options.source || "racenet");
+    const speedRow = matchSpeedproxy(raceNo, row.no, horse);
+    if (speedRow) {
       bucket.matched += 1;
       matched += 1;
-      const speedRow = speedproxyRows.find(
-        (candidate) => horseMatchKey(candidate.race_no, candidate.horse) === horseMatchKey(raceNo, horse),
-      );
-      if (String(speedRow?.w_ir || "").trim()) withWir += 1;
+      if (speedFigure(speedRow)) withWir += 1;
     }
   }
 
@@ -787,6 +781,135 @@ function applyOfficialScratchings(targetFolder, fieldRows) {
   return applied;
 }
 
+function applyOfficialCurrentGear(targetFolder, mergedRows) {
+  const gearPath = path.join(targetFolder, "official-current-gear.json");
+  if (!fs.existsSync(gearPath)) {
+    return mergedRows.map((row) => ({ ...row, ear_muffs_worn: "unknown", horse_code: row.horse_code || "" }));
+  }
+  let official;
+  try {
+    official = JSON.parse(fs.readFileSync(gearPath, "utf8"));
+  } catch {
+    return mergedRows.map((row) => ({ ...row, ear_muffs_worn: "unknown", horse_code: row.horse_code || "" }));
+  }
+  if (!official || official.available === false || !Array.isArray(official.runners)) {
+    return mergedRows.map((row) => ({ ...row, ear_muffs_worn: "unknown", horse_code: row.horse_code || "" }));
+  }
+  const byKey = new Map();
+  for (const item of official.runners) {
+    const raceNo = String(item.raceNo || "").trim();
+    const runnerNo = String(item.runnerNo || "").replace(/[eE]$/, "").replace(/^0+/, "") || "0";
+    const worn = item.earMuffsWorn === true ? "true" : item.earMuffsWorn === false ? "false" : "unknown";
+    byKey.set(`${raceNo}|${runnerNo}`, {
+      worn,
+      horseCode: String(item.horseCode || "").trim(),
+    });
+  }
+  const applied = mergedRows.map((row) => {
+    const key = `${String(row.race_no || "").trim()}|${String(row.runner_no || row.no || "").replace(/[eE]$/, "").replace(/^0+/, "") || "0"}`;
+    const entry = byKey.get(key);
+    return {
+      ...row,
+      ear_muffs_worn: entry ? entry.worn : "unknown",
+      horse_code: entry?.horseCode || row.horse_code || "",
+    };
+  });
+  const worn = applied.filter((row) => row.ear_muffs_worn === "true").length;
+  const known = applied.filter((row) => row.ear_muffs_worn !== "unknown").length;
+  const coded = applied.filter((row) => String(row.horse_code || "").trim()).length;
+  console.log(`official Racing Australia current gear applied: ${known}/${applied.length} runners, ${worn} race-worn ear muffs, ${coded} horse codes`);
+  return applied;
+}
+
+function extractFtLocationsFromGearJson(gearJson) {
+  try {
+    const gear = JSON.parse(gearJson || "{}");
+    const raw = Array.isArray(gear.FT) ? gear.FT : Array.isArray(gear.gear?.FT) ? gear.gear.FT : [];
+    return [...new Set(raw.map(Number).filter((n) => n >= 1 && n <= 4))].sort((a, b) => a - b);
+  } catch {
+    return [];
+  }
+}
+
+function encodeFetlockPrev(record) {
+  if (!record) return "unknown";
+  if (!record.locations.length) return "none";
+  return record.locations.join(",");
+}
+
+function cell(row, ...keys) {
+  for (const key of keys) {
+    if (row[key] != null && String(row[key]).trim() !== "") return String(row[key]).trim();
+  }
+  return "";
+}
+
+function buildPreviousFetlockIndex(meetingsRoot, currentDate) {
+  const byCode = new Map();
+  const byName = new Map();
+  if (!currentDate || currentDate === "unknown-date" || !fs.existsSync(meetingsRoot)) {
+    return { byCode, byName };
+  }
+  const take = (map, key, record) => {
+    if (!key) return;
+    const prev = map.get(key);
+    if (!prev || record.date > prev.date) map.set(key, record);
+  };
+  for (const name of fs.readdirSync(meetingsRoot)) {
+    const date = (name.match(/^(\d{4}-\d{2}-\d{2})-/) || [])[1];
+    if (!date || date >= currentDate) continue;
+    const folder = path.join(meetingsRoot, name);
+    let stat;
+    try {
+      stat = fs.statSync(folder);
+    } catch {
+      continue;
+    }
+    if (!stat.isDirectory()) continue;
+    const files = fs.readdirSync(folder).filter(
+      (file) => file.endsWith("_mounting-yard-assessments.csv") || file === "yard_assessments.csv",
+    );
+    for (const file of files) {
+      const parsed = Papa.parse(fs.readFileSync(path.join(folder, file), "utf8"), {
+        header: true,
+        skipEmptyLines: true,
+      });
+      for (const row of parsed.data) {
+        const horse = cell(row, "horse", "Horse", "horse_name");
+        if (!horse) continue;
+        const code = cell(row, "horse_code", "horseCode");
+        const gearField = cell(row, "gear_json", "Physical", "physical");
+        const record = { date, locations: extractFtLocationsFromGearJson(gearField) };
+        if (code) take(byCode, code, record);
+        take(byName, normalizeHorseNameForMatch(horse), record);
+      }
+    }
+  }
+  return { byCode, byName };
+}
+
+function applyPreviousFetlockTape(meetingsRoot, currentDate, mergedRows) {
+  const { byCode, byName } = buildPreviousFetlockIndex(meetingsRoot, currentDate);
+  const applied = mergedRows.map((row) => {
+    const code = String(row.horse_code || "").trim();
+    const nameKey = normalizeHorseNameForMatch(row.horse);
+    const record = (code && byCode.get(code)) || byName.get(nameKey);
+    return { ...row, fetlock_prev: encodeFetlockPrev(record) };
+  });
+  const known = applied.filter((row) => row.fetlock_prev !== "unknown").length;
+  const taped = applied.filter((row) => row.fetlock_prev !== "unknown" && row.fetlock_prev !== "none").length;
+  console.log(`previous-start fetlock tape applied: ${known}/${applied.length} known starts, ${taped} previously taped`);
+  return applied;
+}
+
+function meetingsRootFrom(cwd, targetFolder) {
+  const meetings = path.join(cwd, "meetings");
+  if (fs.existsSync(meetings)) return meetings;
+  const parent = path.dirname(targetFolder);
+  if (path.basename(parent) === "meetings") return parent;
+  return meetings;
+}
+
 function main() {
   const root = process.cwd();
   const folderArg = process.argv[2];
@@ -847,7 +970,9 @@ function main() {
       `supplemental Speedproxy races loaded: ${[...missingRaceNos].sort().map((r) => `R${r}`).join(", ") || "none"}`,
     );
   }
-  const coverage = validateSpeedproxyMeeting(fieldRows, speedproxyRows, spMetaByRace, { allowedMissingRaces });
+  const coverage = validateSpeedproxyMeeting(fieldRows, speedproxyRows, spMetaByRace, {
+    allowedMissingRaces, source: pdfSource.source,
+  });
   console.log(
     `speedproxy identity coverage: ${coverage.matched}/${coverage.total} ` +
     `(${(coverage.overallCoverage * 100).toFixed(1)}%); numeric w_ir: ${coverage.withWir}/${coverage.total}`,
@@ -858,10 +983,15 @@ function main() {
     spMetaByRace,
     meetingMeta,
     folderTrack,
-    { source: pdfSource.source, matchByHorse: pdfSource.source === "risa" },
+    { source: pdfSource.source },
   );
+  const withGear = applyOfficialCurrentGear(targetFolder, merged);
+  const withFetlock = applyPreviousFetlockTape(meetingsRootFrom(root, targetFolder), date, withGear);
 
-  const csv = Papa.unparse({ fields: OUTPUT_COLUMNS, data: merged });
+  const csv = Papa.unparse({ fields: OUTPUT_COLUMNS, data: withFetlock });
+  for (const runner of missingWir.filter((row) => row.reason !== "no source figure")) {
+    console.log(`Speedproxy: R${runner.race_no} #${runner.runner_no} ${runner.horse}: ${runner.reason}`);
+  }
   fs.writeFileSync(outputPath, csv, "utf8");
   writeValidationCsv(warningsPath, WARNING_COLUMNS, parseWarnings);
   writeValidationCsv(unmatchedPath, UNMATCHED_SPEEDPROXY_COLUMNS, unmatchedSpeedproxy);
@@ -917,4 +1047,7 @@ module.exports = {
   normalizeHorseNameForMatch,
   parseSpeedproxyRaceMeta,
   validateSpeedproxyMeeting,
+  applyOfficialCurrentGear,
+  applyPreviousFetlockTape,
+  extractFtLocationsFromGearJson,
 };

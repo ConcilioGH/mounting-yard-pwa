@@ -2,6 +2,8 @@ import Papa from "papaparse";
 import type { Race, Runner, Assessment } from "./types";
 import { makeKey } from "./utils";
 import { wetBodyLabel, wetFeetLabel } from "./wet";
+import { parseEarMuffsWorn, scoreAssessment } from "./assessment-score";
+import { currentFetlockLocations, deriveFetlockTape, fetlockPrevFromRunner, parseFetlockPrev } from "./fetlock";
 import {
   inferMeetingDateFromFileName,
   inferMeetingTrackFromFileName,
@@ -130,6 +132,10 @@ export function parseRacesCsv(text: string): Race[] {
       trainer: String(raw.trainer ?? "").trim(),
       jockey: String(raw.jockey ?? "").trim(),
       odds: String(raw.odds ?? "").trim(),
+      earMuffsWorn: "ear_muffs_worn" in raw
+        ? parseEarMuffsWorn((raw as { ear_muffs_worn?: unknown }).ear_muffs_worn)
+        : undefined,
+      ...runnerHistoryFromCsv(raw as Record<string, unknown>),
     };
 
     if (!runner.horse) throw new Error(`Missing horse for race ${raceId} runner ${runner.no}`);
@@ -246,6 +252,11 @@ export function parseMeetingCsv(text: string, fileName?: string): MeetingCsvPars
       trainer: String(raw.trainer ?? "").trim(),
       jockey: String(raw.jockey ?? "").trim(),
       odds: String(raw.odds ?? "").trim(),
+      earMuffsWorn:
+        "ear_muffs_worn" in raw || "earMuffsWorn" in raw
+          ? parseEarMuffsWorn(raw.ear_muffs_worn ?? raw.earMuffsWorn)
+          : undefined,
+      ...runnerHistoryFromCsv(raw),
     };
 
     if (!runner.horse) throw new Error(`Missing horse for race ${raceId} runner ${runner.no}`);
@@ -311,6 +322,19 @@ export function parseMeetingCsv(text: string, fileName?: string): MeetingCsvPars
   };
 }
 
+function runnerHistoryFromCsv(raw: Record<string, unknown>): Pick<
+  Runner,
+  "horseCode" | "fetlockPrevKnown" | "fetlockPrevLocations"
+> {
+  const horseCode = String(raw.horse_code ?? raw.horseCode ?? "").trim() || undefined;
+  const prev = parseFetlockPrev(raw.fetlock_prev ?? raw.fetlockPrev);
+  return {
+    horseCode,
+    fetlockPrevKnown: prev?.known,
+    fetlockPrevLocations: prev?.locations,
+  };
+}
+
 function rowForAssessment(
   assessmentKey: string,
   raceId: string,
@@ -319,18 +343,15 @@ function rowForAssessment(
   a: Assessment | undefined,
   officialSp = "",
 ): string[] {
-  const pos = a
-    ? Object.values(a.positive).reduce((sum, v) => sum + Math.max(0, v ?? 0), 0)
-    : 0;
-  const neg = a
-    ? Object.values(a.negative).reduce((sum, v) => sum + Math.abs(Math.min(0, v ?? 0)), 0)
-    : 0;
+  const scored = scoreAssessment(a, { earMuffsWorn: r?.earMuffsWorn ?? null, runner: r });
+  const tape = deriveFetlockTape(a?.gear, fetlockPrevFromRunner(r));
   return [
     assessmentKey,
     raceId,
     raceTitle,
     r ? String(r.no) : "",
     r?.horse ?? "",
+    r?.horseCode ?? "",
     r ? String(r.br) : "",
     r?.trainer ?? "",
     r?.jockey ?? "",
@@ -341,10 +362,16 @@ function rowForAssessment(
     a ? JSON.stringify(a.gear) : "",
     wetBodyLabel(a?.wet?.bodyType) || "",
     wetFeetLabel(a?.wet?.feet) || "",
+    a?.defecation?.consistency ?? "",
+    a?.urinationObserved ? "true" : a?.urinationObserved === false ? "false" : "",
+    r?.earMuffsWorn === true ? "true" : r?.earMuffsWorn === false ? "false" : "unknown",
+    currentFetlockLocations(a?.gear).join(","),
+    tape ? JSON.stringify(tape.history) : "",
+    String(scored.weightsVersion),
     a?.notes ?? "",
-    String(pos),
-    String(neg),
-    String(pos - neg),
+    String(scored.pos),
+    String(scored.neg),
+    String(scored.net),
     a?.updatedAt ?? "",
   ];
 }
@@ -363,6 +390,7 @@ export function buildAssessmentsExportCsv(
     "race_title",
     "runner_no",
     "horse",
+    "horse_code",
     "barrier",
     "trainer",
     "jockey",
@@ -373,6 +401,12 @@ export function buildAssessmentsExportCsv(
     "gear_json",
     "wet_body_type",
     "wet_feet",
+    "defecation_consistency",
+    "urination_observed",
+    "ear_muffs_worn",
+    "fetlock_locations",
+    "fetlock_history_json",
+    "score_weights_version",
     "notes",
     "total_positive",
     "total_negative",

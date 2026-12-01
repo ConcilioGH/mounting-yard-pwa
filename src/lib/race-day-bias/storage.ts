@@ -95,23 +95,31 @@ function normalizeFinisherSlot(value: unknown): FinisherSlot {
   }
   if (value && typeof value === "object") {
     const record = value as Record<string, unknown>;
-    return {
+    const slot: FinisherSlot = {
       positionCode: sanitizePositionCodeInput(String(record.positionCode ?? "")),
       sp: sanitizeSpInput(String(record.sp ?? "")),
     };
+    if (typeof record.updatedAt === "string" && record.updatedAt.trim()) {
+      slot.updatedAt = record.updatedAt;
+    }
+    return slot;
   }
   return emptyFinisherSlot();
 }
 
 function normalizeRaceEntry(race: unknown, index: number): RaceBiasEntry {
   const record = race && typeof race === "object" ? (race as Record<string, unknown>) : {};
-  return {
+  const entry: RaceBiasEntry = {
     raceNo: String(record.raceNo ?? index + 1),
     first: normalizeFinisherSlot(record.first),
     second: normalizeFinisherSlot(record.second),
     third: normalizeFinisherSlot(record.third),
     fourth: normalizeFinisherSlot(record.fourth),
   };
+  if (typeof record.updatedAt === "string" && record.updatedAt.trim()) {
+    entry.updatedAt = record.updatedAt;
+  }
+  return entry;
 }
 
 export function createEmptyBiasRaceEntry(raceNo: string): RaceBiasEntry {

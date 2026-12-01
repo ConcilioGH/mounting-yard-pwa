@@ -19,6 +19,9 @@ export type FinisherSlot = {
 
   sp: string;
 
+  /** Last local/remote edit; used for live LAN last-write-wins. */
+  updatedAt?: string;
+
 };
 
 
@@ -40,6 +43,8 @@ export type RaceBiasEntry = {
   third: FinisherSlot;
 
   fourth: FinisherSlot;
+
+  updatedAt?: string;
 
 };
 
