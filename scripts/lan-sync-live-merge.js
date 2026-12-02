@@ -9,74 +9,172 @@ function emptySlot() {
   return { positionCode: "", sp: "", updatedAt: "" };
 }
 
-function mergeNumberMap(local, remote, remoteNewer) {
-  const left = local && typeof local === "object" ? local : {};
-  const right = remote && typeof remote === "object" ? remote : {};
-  const out = { ...left };
-  for (const [key, value] of Object.entries(right)) {
-    if (!(key in out)) {
-      out[key] = value;
-      continue;
-    }
-    if (out[key] === value) continue;
-    out[key] = remoteNewer ? value : out[key];
-  }
-  return out;
+function timesOf(entry) {
+  return entry && entry.fieldUpdatedAt && typeof entry.fieldUpdatedAt === "object" ? entry.fieldUpdatedAt : {};
 }
 
-function mergeGear(local, remote, remoteNewer) {
-  const left = local && typeof local === "object" ? local : {};
-  const right = remote && typeof remote === "object" ? remote : {};
-  const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
-  const out = {};
+function fieldStamp(entry, key, present) {
+  const explicit = stamp(timesOf(entry)[key]);
+  if (explicit) return explicit;
+  return present ? stamp(entry && entry.updatedAt) : 0;
+}
+
+function hasOwn(obj, key) {
+  return Boolean(obj && Object.prototype.hasOwnProperty.call(obj, key));
+}
+
+function mergeNumberMap(local, remote, side) {
+  const localMap = (side === "positive" ? local && local.positive : local && local.negative) || {};
+  const remoteMap = (side === "positive" ? remote && remote.positive : remote && remote.negative) || {};
+  const prefix = `${side}:`;
+  const keys = new Set([
+    ...Object.keys(localMap),
+    ...Object.keys(remoteMap),
+    ...Object.keys(timesOf(local)).filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length)),
+    ...Object.keys(timesOf(remote)).filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length)),
+  ]);
+  const map = {};
+  const times = {};
   for (const key of keys) {
-    if (!(key in left)) out[key] = right[key];
-    else if (!(key in right)) out[key] = left[key];
-    else out[key] = remoteNewer ? right[key] : left[key];
+    if (!key) continue;
+    const fk = `${prefix}${key}`;
+    const localHas = hasOwn(localMap, key);
+    const remoteHas = hasOwn(remoteMap, key);
+    const lf = fieldStamp(local, fk, localHas);
+    const rf = fieldStamp(remote, fk, remoteHas);
+    if (!lf && !rf && !localHas && !remoteHas) continue;
+    const useRemote = rf >= lf;
+    const winnerHas = useRemote ? remoteHas : localHas;
+    const winnerVal = useRemote ? remoteMap[key] : localMap[key];
+    const winnerTime = useRemote
+      ? timesOf(remote)[fk] || (remoteHas ? remote.updatedAt : "")
+      : timesOf(local)[fk] || (localHas ? local.updatedAt : "");
+    if (winnerTime) times[fk] = winnerTime;
+    map[key] = winnerHas && typeof winnerVal === "number" && Number.isFinite(winnerVal) ? winnerVal : 0;
   }
-  return out;
+  return { map, times };
 }
 
-function pickScalar(local, remote, remoteHas, remoteNewer) {
-  if (!remoteHas) return local;
-  if (local === undefined && remote !== undefined) return remote;
-  return remoteNewer ? remote : local;
+function mergeGear(local, remote) {
+  const tiles = ["FT", "B", "CB", "INJ"];
+  const localGear = (local && local.gear) || {};
+  const remoteGear = (remote && remote.gear) || {};
+  const gear = {};
+  const times = {};
+  for (const tile of tiles) {
+    const fk = `gear:${tile}`;
+    const localHas = hasOwn(localGear, tile);
+    const remoteHas = hasOwn(remoteGear, tile);
+    const lf = fieldStamp(local, fk, localHas);
+    const rf = fieldStamp(remote, fk, remoteHas);
+    if (!lf && !rf && !localHas && !remoteHas) continue;
+    const useRemote = rf >= lf;
+    const winnerHas = useRemote ? remoteHas : localHas;
+    const winner = (useRemote ? remoteGear[tile] : localGear[tile]) || [];
+    const winnerTime = useRemote
+      ? timesOf(remote)[fk] || (remoteHas ? remote.updatedAt : "")
+      : timesOf(local)[fk] || (localHas ? local.updatedAt : "");
+    if (winnerTime) times[fk] = winnerTime;
+    gear[tile] = winnerHas ? [...winner] : [];
+  }
+  return { gear, times };
+}
+
+function pickScalar(local, remote, fieldKey, localValue, remoteValue, localHas, remoteHas) {
+  const lf = fieldStamp(local, fieldKey, localHas);
+  const rf = fieldStamp(remote, fieldKey, remoteHas);
+  if (!localHas && !remoteHas && !lf && !rf) return { value: localValue };
+  const useRemote = rf >= lf;
+  const winnerTime = useRemote
+    ? timesOf(remote)[fieldKey] || (remoteHas ? remote.updatedAt : "")
+    : timesOf(local)[fieldKey] || (localHas ? local.updatedAt : "");
+  return { value: useRemote ? remoteValue : localValue, time: winnerTime || undefined };
+}
+
+function persistAssessment(assessment) {
+  if (!assessment || typeof assessment !== "object") return assessment;
+  return {
+    ...assessment,
+    positive: { ...(assessment.positive || {}) },
+    negative: { ...(assessment.negative || {}) },
+    gear: { ...(assessment.gear || {}) },
+    wet: assessment.wet ?? null,
+    defecation: assessment.defecation ?? null,
+    urinationObserved: assessment.urinationObserved ?? false,
+    fetlockTape: assessment.fetlockTape ?? null,
+    fieldUpdatedAt: { ...(assessment.fieldUpdatedAt || {}) },
+    notes: assessment.notes ?? "",
+  };
 }
 
 function mergeAssessmentEntry(local, remote) {
-  if (!local) return remote;
-  if (!remote) return local;
-  const lt = stamp(local.updatedAt);
-  const rt = stamp(remote.updatedAt);
-  const remoteNewer = rt >= lt;
-  return {
-    ...local,
-    ...remote,
-    positive: mergeNumberMap(local.positive, remote.positive, remoteNewer),
-    negative: mergeNumberMap(local.negative, remote.negative, remoteNewer),
-    gear: mergeGear(local.gear, remote.gear, remoteNewer),
-    wet: pickScalar(local.wet, remote.wet, Object.prototype.hasOwnProperty.call(remote, "wet"), remoteNewer),
-    defecation: pickScalar(
-      local.defecation,
-      remote.defecation,
-      Object.prototype.hasOwnProperty.call(remote, "defecation"),
-      remoteNewer,
-    ),
-    urinationObserved: pickScalar(
-      local.urinationObserved,
-      remote.urinationObserved,
-      Object.prototype.hasOwnProperty.call(remote, "urinationObserved"),
-      remoteNewer,
-    ),
-    fetlockTape: pickScalar(
-      local.fetlockTape,
-      remote.fetlockTape,
-      Object.prototype.hasOwnProperty.call(remote, "fetlockTape"),
-      remoteNewer,
-    ),
-    notes: pickScalar(local.notes, remote.notes, Object.prototype.hasOwnProperty.call(remote, "notes"), remoteNewer) ?? "",
-    updatedAt: remoteNewer ? remote.updatedAt : local.updatedAt,
+  if (!local) return persistAssessment(remote);
+  if (!remote) return persistAssessment(local);
+  const positive = mergeNumberMap(local, remote, "positive");
+  const negative = mergeNumberMap(local, remote, "negative");
+  const gear = mergeGear(local, remote);
+  const wet = pickScalar(local, remote, "wet", local.wet ?? null, remote.wet ?? null, hasOwn(local, "wet"), hasOwn(remote, "wet"));
+  const defecation = pickScalar(
+    local,
+    remote,
+    "defecation",
+    local.defecation ?? null,
+    remote.defecation ?? null,
+    hasOwn(local, "defecation"),
+    hasOwn(remote, "defecation"),
+  );
+  const urination = pickScalar(
+    local,
+    remote,
+    "urinationObserved",
+    local.urinationObserved ?? false,
+    remote.urinationObserved ?? false,
+    hasOwn(local, "urinationObserved"),
+    hasOwn(remote, "urinationObserved"),
+  );
+  const fetlockTape = pickScalar(
+    local,
+    remote,
+    "fetlockTape",
+    local.fetlockTape ?? null,
+    remote.fetlockTape ?? null,
+    hasOwn(local, "fetlockTape"),
+    hasOwn(remote, "fetlockTape"),
+  );
+  const notes = pickScalar(
+    local,
+    remote,
+    "notes",
+    local.notes ?? "",
+    remote.notes ?? "",
+    hasOwn(local, "notes"),
+    hasOwn(remote, "notes"),
+  );
+  const remoteNewer = stamp(remote.updatedAt) >= stamp(local.updatedAt);
+  const fieldUpdatedAt = {
+    ...timesOf(local),
+    ...timesOf(remote),
+    ...positive.times,
+    ...negative.times,
+    ...gear.times,
   };
+  if (wet.time) fieldUpdatedAt.wet = wet.time;
+  if (defecation.time) fieldUpdatedAt.defecation = defecation.time;
+  if (urination.time) fieldUpdatedAt.urinationObserved = urination.time;
+  if (fetlockTape.time) fieldUpdatedAt.fetlockTape = fetlockTape.time;
+  if (notes.time) fieldUpdatedAt.notes = notes.time;
+  return persistAssessment({
+    positive: positive.map,
+    negative: negative.map,
+    gear: gear.gear,
+    wet: wet.value ?? null,
+    defecation: defecation.value ?? null,
+    urinationObserved: urination.value ?? false,
+    fetlockTape: fetlockTape.value ?? null,
+    notes: String(notes.value ?? ""),
+    fieldUpdatedAt,
+    updatedAt: remoteNewer ? remote.updatedAt : local.updatedAt,
+  });
 }
 
 function mergeAssessments(local, remote) {

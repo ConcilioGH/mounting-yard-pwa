@@ -96,4 +96,45 @@ const live = mergeLiveDoc(
 );
 assert.equal(live.assessments["R1-1"].positive["Clean+"], 2);
 
+const cleared = mergeAssessments(
+  {
+    "R1-1": {
+      positive: { "Clean+": 2 },
+      negative: {},
+      gear: { FT: [1] },
+      defecation: { consistency: "solid" },
+      urinationObserved: true,
+      notes: "",
+      updatedAt: "2026-12-02T00:00:01.000Z",
+      fieldUpdatedAt: {
+        "positive:Clean+": "2026-12-02T00:00:01.000Z",
+        "gear:FT": "2026-12-02T00:00:01.000Z",
+        defecation: "2026-12-02T00:00:01.000Z",
+        urinationObserved: "2026-12-02T00:00:01.000Z",
+      },
+    },
+  },
+  {
+    "R1-1": {
+      positive: { "Clean+": 0 },
+      negative: {},
+      gear: { FT: [] },
+      defecation: null,
+      urinationObserved: false,
+      notes: "",
+      updatedAt: "2026-12-02T00:00:09.000Z",
+      fieldUpdatedAt: {
+        "positive:Clean+": "2026-12-02T00:00:09.000Z",
+        "gear:FT": "2026-12-02T00:00:09.000Z",
+        defecation: "2026-12-02T00:00:09.000Z",
+        urinationObserved: "2026-12-02T00:00:09.000Z",
+      },
+    },
+  },
+);
+assert.equal(cleared["R1-1"].positive["Clean+"], 0);
+assert.equal(cleared["R1-1"].defecation, null);
+assert.equal(cleared["R1-1"].urinationObserved, false);
+assert.deepEqual(cleared["R1-1"].gear.FT, []);
+
 console.log("lan-sync-live-merge tests passed");

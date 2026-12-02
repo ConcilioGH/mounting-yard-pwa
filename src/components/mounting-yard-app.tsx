@@ -52,7 +52,7 @@ import {
 } from "@/lib/active-meeting-session";
 import { YardNextRaceCountdown } from "@/components/yard-next-race-countdown";
 import { getOfficialSpForRunner, loadResultedSpStateForMeeting } from "@/lib/resulted-sp/storage";
-import { applyGearTileSelection, type GearTileCode } from "@/lib/gear";
+import { applyGearTileSelection, gearLocationsForTile, type GearTileCode } from "@/lib/gear";
 import {
   deriveFetlockTape,
   fetlockHistoryStatusColor,
@@ -665,7 +665,7 @@ function MountingYardModernApp() {
     const nextValue = current[field] === value ? undefined : value;
     const next = { ...current, [field]: nextValue };
     if (!next.bodyType && !next.feet) {
-      updateRecord({ wet: undefined });
+      updateRecord({ wet: null });
     } else {
       updateRecord({ wet: next });
     }
@@ -673,7 +673,7 @@ function MountingYardModernApp() {
 
   const selectDefecation = (consistency: DefecationConsistency) => {
     if (record.defecation?.consistency === consistency) {
-      updateRecord({ defecation: undefined });
+      updateRecord({ defecation: null });
     } else {
       updateRecord({ defecation: { consistency } });
     }
@@ -681,13 +681,15 @@ function MountingYardModernApp() {
   };
 
   const clearDefecation = () => {
-    updateRecord({ defecation: undefined });
+    updateRecord({ defecation: null });
     setDefecationOpen(false);
   };
 
   const toggleUrination = () => {
-    updateRecord({ urinationObserved: record.urinationObserved ? undefined : true });
+    updateRecord({ urinationObserved: record.urinationObserved ? false : true });
   };
+
+  const menuOpen = Boolean(defecationOpen || gearPicker);
 
   const { pos: totalPositive, neg: totalNegative, net } = totals(record, runner);
 
@@ -1146,7 +1148,14 @@ function MountingYardModernApp() {
                               {r.no}
                             </div>
                             <div className="min-w-0">
-                              <div className="yard-runner-name truncate text-xl font-bold leading-tight drop-shadow-sm">{r.horse}</div>
+                              <div className="yard-runner-name truncate text-xl font-bold leading-tight drop-shadow-sm">
+                                {r.horse}
+                                {r.earMuffsWorn === true ? (
+                                  <span className="yard-em-badge ml-1.5 align-middle text-[0.85em] font-black tracking-wide text-red-600">
+                                    EM
+                                  </span>
+                                ) : null}
+                              </div>
                               <div className="truncate text-base text-slate-800/90">
                                 {r.jockey} · {r.odds}
                               </div>
@@ -1169,8 +1178,9 @@ function MountingYardModernApp() {
 
           <div
             ref={assessmentAreaRef}
-            className={cn("relative space-y-4", !isIOS12() && "z-10 touch-manipulation")}
+            className={cn("relative space-y-4", !isIOS12() && "z-10 touch-manipulation", menuOpen && "z-[80]")}
             data-yard-assessment="true"
+            data-yard-menu-open={menuOpen ? "true" : "false"}
             {...(!isIOS12()
               ? { onMouseDown: (e: React.MouseEvent) => closePhysicalPickerIfOutside(e.target) }
               : {})}
@@ -1286,7 +1296,10 @@ function MountingYardModernApp() {
               </CardContent>
             </Card>
 
-            <div ref={observationRowRef} className="yard-observation-row relative z-[40] grid grid-cols-2 gap-1.5">
+            <div
+              ref={observationRowRef}
+              className={cn("yard-observation-row relative grid grid-cols-2 gap-1.5", defecationOpen && "z-[80]")}
+            >
               <div className="relative">
                 <AssessmentControl
                   variant={record.defecation ? "default" : "outline"}
@@ -1306,7 +1319,7 @@ function MountingYardModernApp() {
                 </AssessmentControl>
                 {defecationOpen && (
                   <div
-                    className="absolute left-0 right-0 top-full z-[60] mt-1 space-y-1 rounded-2xl border-2 border-slate-200 bg-white p-2 shadow-lg"
+                    className="yard-popup-menu absolute bottom-full left-0 right-0 z-[80] mb-1 space-y-1 rounded-2xl border-2 border-slate-200 bg-white p-2 shadow-lg"
                     role="listbox"
                     aria-label="Defecation consistency"
                   >
@@ -1356,7 +1369,7 @@ function MountingYardModernApp() {
               </AssessmentControl>
             </div>
 
-            <Card className="yard-physical-card rounded-3xl shadow-sm">
+            <Card className={cn("yard-physical-card overflow-visible rounded-3xl shadow-sm", gearPicker && "z-[80]")}>
               <CardContent className="space-y-4 p-5">
                 <h3 className="text-xl font-bold">Physical</h3>
                 <div ref={gearTilesRef} className="yard-physical-grid grid grid-cols-2 gap-4">
@@ -1364,6 +1377,7 @@ function MountingYardModernApp() {
                     const locs = record.gear[item.code];
                     const hasLocs = (locs?.length ?? 0) > 0;
                     const open = gearPicker === item.code;
+                    const locationOptions = gearLocations.filter((loc) => loc.num <= gearLocationsForTile(item.code));
                     return (
                       <div key={item.code} className="relative">
                         <AssessmentControl
@@ -1380,15 +1394,17 @@ function MountingYardModernApp() {
                         >
                           <span className="text-2xl font-bold tracking-tight">{item.code}</span>
                           <span className="text-center text-base leading-snug">{item.label}</span>
-                          {item.code === "FT" ? null : renderPhysicalValue(locs)}
+                          {item.code === "FT"
+                            ? renderFetlockOnRunnerTile(record, runner!)
+                            : renderPhysicalValue(locs)}
                         </AssessmentControl>
                         {open && (
                           <div
-                            className="absolute left-0 right-0 top-full z-[60] mt-2 space-y-1 rounded-2xl border-2 border-slate-200 bg-white p-2 shadow-lg"
+                            className="yard-popup-menu absolute bottom-full left-0 right-0 z-[80] mb-2 space-y-1 rounded-2xl border-2 border-slate-200 bg-white p-2 shadow-lg"
                             role="listbox"
                             aria-label={`${item.code} location`}
                           >
-                            {gearLocations.map(({ num, label }) => (
+                            {locationOptions.map(({ num, label }) => (
                               <button
                                 key={num}
                                 type="button"
@@ -1423,7 +1439,7 @@ function MountingYardModernApp() {
                     );
                   })}
                   {(() => {
-                    const wet = record.wet;
+                    const wet = record.wet ?? undefined;
                     const hasWet = wetIsSet(wet);
                     const shorthand = wetShorthand(wet);
                     const open = gearPicker === "WET";
@@ -1448,7 +1464,7 @@ function MountingYardModernApp() {
                         </AssessmentControl>
                         {open && (
                           <div
-                            className="absolute left-0 right-0 top-full z-[60] mt-2 max-h-[min(70vh,28rem)] space-y-3 overflow-y-auto rounded-2xl border-2 border-slate-200 bg-white p-3 shadow-lg"
+                            className="yard-popup-menu absolute bottom-full left-0 right-0 z-[80] mb-2 max-h-[min(42dvh,22rem)] space-y-3 overflow-y-auto rounded-2xl border-2 border-slate-200 bg-white p-3 shadow-lg"
                             role="dialog"
                             aria-label="Wet suitability"
                           >

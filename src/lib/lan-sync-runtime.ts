@@ -11,6 +11,7 @@ import {
   pushLiveDoc,
   type LanLiveDoc,
 } from "@/lib/lan-sync-client";
+import { persistAssessmentForSync } from "@/lib/assessment-field-times";
 
 export const LAN_SYNC_STATUS_EVENT = "yard-lan-sync-status";
 
@@ -213,7 +214,9 @@ export function getLanSyncUiStatus(): LanSyncUiStatus {
 }
 
 export function queueLanAssessments(assessments: Record<string, Assessment>) {
-  pendingAssessments = assessments;
+  pendingAssessments = Object.fromEntries(
+    Object.entries(assessments).map(([key, value]) => [key, persistAssessmentForSync(value)]),
+  );
   pendingGeneration += 1;
   log("idb-queued", {
     keys: Object.keys(assessments).length,

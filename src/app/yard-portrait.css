@@ -173,6 +173,28 @@
     gap: 0.35rem;
   }
 
+  [data-yard-assessment][data-yard-menu-open="true"] {
+    z-index: 80;
+    overflow: visible;
+  }
+
+  [data-yard-root] .yard-popup-menu {
+    top: auto;
+    bottom: 100%;
+    margin-top: 0;
+    margin-bottom: 0.25rem;
+    max-height: min(42dvh, 22rem);
+    overflow-y: auto;
+    z-index: 80;
+  }
+
+  [data-yard-root] .yard-observation-row,
+  [data-yard-root] .yard-physical-card,
+  [data-yard-root] .yard-physical-grid,
+  [data-yard-root] .yard-physical-card > div {
+    overflow: visible;
+  }
+
   [data-yard-root] .yard-horse-header,
   [data-yard-root] .yard-assessment-card > div,
   [data-yard-root] .yard-physical-card > div {
@@ -377,6 +399,7 @@
   }
 
   [data-yard-bottom-nav] {
+    z-index: 50;
     padding-bottom: env(safe-area-inset-bottom);
   }
 

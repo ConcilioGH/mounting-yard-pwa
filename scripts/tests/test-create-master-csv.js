@@ -7,7 +7,11 @@ const {
   applyOfficialCurrentGear,
   applyPreviousFetlockTape,
   extractFtLocationsFromGearJson,
+  raceWornEarMuffs,
 } = require("../create-master-csv.js");
+
+assert.equal(raceWornEarMuffs("Ear Muffs (Pre-Race Only) ON"), false);
+assert.equal(raceWornEarMuffs("Ear Muffs ON"), true);
 
 const meta = new Map([["1", { distance: "1400m" }]]);
 const field = [{ race_no: "1", no: "1", horse: "Current Horse", distance: "1400m" }];

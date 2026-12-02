@@ -5,6 +5,7 @@ import { reportStartupFailure, traceAsync } from "@/lib/startup-diagnostics";
 import type { Assessment, AssessmentRow, Race } from "./types";
 import { DEFAULT_RACES } from "./constants";
 import { normalizeGearFromStorage } from "./gear";
+import { stampAssessmentPatch } from "./assessment-field-times";
 import { normalizeWetFromStorage } from "./wet";
 import { emptyAssessment } from "./utils";
 import { normalizeDefecationFromStorage, normalizeUrinationObserved } from "./assessment-score";
@@ -112,6 +113,10 @@ export async function loadAllAssessments(): Promise<Record<string, Assessment>> 
           defecation: normalizeDefecationFromStorage(raw.defecation),
           urinationObserved: normalizeUrinationObserved(raw.urinationObserved),
           fetlockTape: normalizeFetlockTapeFromStorage(raw.fetlockTape),
+          fieldUpdatedAt:
+            raw.fieldUpdatedAt && typeof raw.fieldUpdatedAt === "object"
+              ? (raw.fieldUpdatedAt as Record<string, string>)
+              : {},
           notes: raw.notes ?? "",
           updatedAt: raw.updatedAt ?? new Date().toISOString(),
         };
@@ -157,7 +162,8 @@ export async function removeAssessment(key: string): Promise<void> {
 
 export function mergeAssessment(patch: Partial<Assessment>, base?: Assessment): Assessment {
   const b = base ?? emptyAssessment();
-  return {
+  const updatedAt = new Date().toISOString();
+  const merged: Assessment = {
     ...b,
     ...patch,
     positive: patch.positive ?? b.positive,
@@ -168,6 +174,8 @@ export function mergeAssessment(patch: Partial<Assessment>, base?: Assessment): 
     urinationObserved: "urinationObserved" in patch ? patch.urinationObserved : b.urinationObserved,
     fetlockTape: "fetlockTape" in patch ? patch.fetlockTape : b.fetlockTape,
     notes: patch.notes ?? b.notes,
-    updatedAt: new Date().toISOString(),
+    updatedAt,
   };
+  merged.fieldUpdatedAt = stampAssessmentPatch(b, patch, updatedAt);
+  return merged;
 }

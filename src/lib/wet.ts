@@ -13,11 +13,11 @@ export function normalizeWetFromStorage(raw: unknown): WetState | undefined {
   return { ...(bodyType ? { bodyType } : {}), ...(feet ? { feet } : {}) };
 }
 
-export function wetIsSet(wet: WetState | undefined): boolean {
+export function wetIsSet(wet: WetState | null | undefined): boolean {
   return Boolean(wet?.bodyType || wet?.feet);
 }
 
-export function wetShorthand(wet: WetState | undefined): string | null {
+export function wetShorthand(wet: WetState | null | undefined): string | null {
   if (!wet?.bodyType && !wet?.feet) return null;
   const body = WET_BODY_TYPES.find((o) => o.value === wet.bodyType)?.shorthand ?? "?";
   const feet = WET_FEET.find((o) => o.value === wet.feet)?.shorthand ?? "?";

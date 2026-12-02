@@ -781,6 +781,11 @@ function applyOfficialScratchings(targetFolder, fieldRows) {
   return applied;
 }
 
+function raceWornEarMuffs(gearText) {
+  const stripped = String(gearText || "").replace(/ear muffs\s*\(\s*pre-race only\s*\)/gi, " ");
+  return /ear muffs/i.test(stripped);
+}
+
 function applyOfficialCurrentGear(targetFolder, mergedRows) {
   const gearPath = path.join(targetFolder, "official-current-gear.json");
   if (!fs.existsSync(gearPath)) {
@@ -799,7 +804,9 @@ function applyOfficialCurrentGear(targetFolder, mergedRows) {
   for (const item of official.runners) {
     const raceNo = String(item.raceNo || "").trim();
     const runnerNo = String(item.runnerNo || "").replace(/[eE]$/, "").replace(/^0+/, "") || "0";
-    const worn = item.earMuffsWorn === true ? "true" : item.earMuffsWorn === false ? "false" : "unknown";
+    const worn = Object.prototype.hasOwnProperty.call(item, "gear")
+      ? raceWornEarMuffs(item.gear) ? "true" : "false"
+      : item.earMuffsWorn === true ? "true" : item.earMuffsWorn === false ? "false" : "unknown";
     byKey.set(`${raceNo}|${runnerNo}`, {
       worn,
       horseCode: String(item.horseCode || "").trim(),
@@ -1050,4 +1057,5 @@ module.exports = {
   applyOfficialCurrentGear,
   applyPreviousFetlockTape,
   extractFtLocationsFromGearJson,
+  raceWornEarMuffs,
 };

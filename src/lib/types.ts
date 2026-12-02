@@ -60,13 +60,15 @@ export type Assessment = {
   positive: Record<string, number>;
   negative: Record<string, number>;
   gear: GearState;
-  wet?: WetState;
+  wet?: WetState | null;
   /** Raw observation. Score comes from versioned weights, not this field. */
-  defecation?: DefecationState;
+  defecation?: DefecationState | null;
   /** Raw observation. Currently unscored. */
-  urinationObserved?: boolean;
+  urinationObserved?: boolean | null;
   /** Current FT 1–4 plus previous-start history. Score is derived, not stored here. */
-  fetlockTape?: FetlockTapeState;
+  fetlockTape?: FetlockTapeState | null;
+  /** Per-factor last-write times so explicit clears are not resurrected. */
+  fieldUpdatedAt?: Record<string, string>;
   notes: string;
   updatedAt: string;
 };
