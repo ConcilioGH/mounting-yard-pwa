@@ -61,7 +61,7 @@ function authHeaders(token: string): HeadersInit {
 
 export async function lanSyncHealth(config: LanSyncConfig): Promise<LanSyncHealth> {
   try {
-    const res = await fetch(`${config.url}/v1/status`, {
+    const res = await fetchLan(`${config.url}/v1/status`, {
       method: "GET",
       headers: { Authorization: `Bearer ${config.token}` },
     });
@@ -84,7 +84,7 @@ export async function pushExportToLanSync(options: {
   const config = options.config === undefined ? loadLanSyncConfig() : options.config;
   if (!config) return { ok: false, skipped: true, error: "Laptop sync is not configured" };
   try {
-    const res = await fetch(`${config.url}/v1/export`, {
+    const res = await fetchLan(`${config.url}/v1/export`, {
       method: "POST",
       headers: authHeaders(config.token),
       body: JSON.stringify({
@@ -118,6 +118,18 @@ function logLan(stage: string, detail?: Record<string, unknown>) {
   else console.info("[lan-sync]", stage);
 }
 
+export const LAN_FETCH_TIMEOUT_MS = 4000;
+
+async function fetchLan(url: string, init: RequestInit = {}): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), LAN_FETCH_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function pullLiveDoc(options: {
   folderPath: string;
   revision?: number;
@@ -136,7 +148,7 @@ export async function pullLiveDoc(options: {
     url.searchParams.set("folder", options.folderPath);
     if (options.revision) url.searchParams.set("rev", String(options.revision));
     logLan("pull-request", { folder: options.folderPath, rev: options.revision ?? 0 });
-    const res = await fetch(url.toString(), {
+    const res = await fetchLan(url.toString(), {
       method: "GET",
       headers: { Authorization: `Bearer ${cfg.token}` },
     });
@@ -190,7 +202,7 @@ export async function pushLiveDoc(options: {
       hasBias: options.bias != null,
       hasSp: options.resultedSp != null,
     });
-    const res = await fetch(`${config.url}/v1/live`, {
+    const res = await fetchLan(`${config.url}/v1/live`, {
       method: "POST",
       headers: authHeaders(config.token),
       body: JSON.stringify({
@@ -234,7 +246,7 @@ export async function pullMeetingFileFromLanSync(
   try {
     const url = new URL(`${cfg.url}/v1/file`);
     url.searchParams.set("path", relativePath);
-    const res = await fetch(url.toString(), {
+    const res = await fetchLan(url.toString(), {
       method: "GET",
       headers: { Authorization: `Bearer ${cfg.token}` },
     });

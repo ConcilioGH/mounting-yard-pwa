@@ -33,7 +33,7 @@ export function applyResultsSpToBiasEntries(
   biasEntries: RaceBiasEntry[],
   options?: ApplyResultsSpOptions,
 ): { entries: RaceBiasEntry[]; report: ApplyResultsSpReport } {
-  const overwriteExistingSp = options?.overwriteExistingSp ?? true;
+  const overwriteExistingSp = options?.overwriteExistingSp ?? false;
   const parserUsed = options?.parserUsed ?? "unknown";
   const biasRaceNos = new Set(biasEntries.map((r) => normalizeRaceNo(r.raceNo)));
   const resultRaceNos = new Set(results.map((r) => normalizeRaceNo(r.raceNo)));
@@ -66,9 +66,13 @@ export function applyResultsSpToBiasEntries(
       if (!parsed) continue;
       if (!overwriteExistingSp && slot.sp.trim()) continue;
 
+      const importedAt = new Date().toISOString();
       entry[field] = {
         ...slot,
+        positionCode: slot.positionCode,
         sp: sanitizeSpInput(String(parsed.sp)),
+        spUpdatedAt: importedAt,
+        updatedAt: importedAt,
       };
       spPopulated += 1;
     }

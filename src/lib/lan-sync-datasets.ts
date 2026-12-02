@@ -58,13 +58,17 @@ export async function pullBiasAndSpFromLaptop(manifest: MeetingManifest | null |
   if (!folder || !meetingId || !loadLanSyncConfig()) return {};
   const out: { bias?: RaceDayBiasState; resultedSp?: ResultedSpMeetingState } = {};
 
-  const biasFile = await pullMeetingFileFromLanSync(`${folder}/${buildMeetingDatasetFilename("race-day-bias", manifest ?? null)}`);
+  const biasFile = await pullMeetingFileFromLanSync(
+    `${folder}/${buildMeetingDatasetFilename("race-day-bias", manifest ?? null)}`,
+  );
   if (biasFile.ok && biasFile.content) {
     try {
       const remote = JSON.parse(biasFile.content) as RaceDayBiasState;
       const merged = mergeBiasState(loadRaceDayBiasStateForMeeting(meetingId).state, remote);
-      saveRaceDayBiasStateForMeeting(meetingId, merged);
-      out.bias = merged;
+      if (merged) {
+        saveRaceDayBiasStateForMeeting(meetingId, merged);
+        out.bias = merged;
+      }
     } catch {
       /* ignore malformed laptop copy */
     }

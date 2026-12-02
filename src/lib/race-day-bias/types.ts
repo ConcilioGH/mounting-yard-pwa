@@ -22,6 +22,12 @@ export type FinisherSlot = {
   /** Last local/remote edit; used for live LAN last-write-wins. */
   updatedAt?: string;
 
+  /** Independent of SP so an SP import cannot erase a lane code. */
+  positionCodeUpdatedAt?: string;
+
+  /** Independent of lane code so a later SP cannot resurrect or wipe it. */
+  spUpdatedAt?: string;
+
 };
 
 

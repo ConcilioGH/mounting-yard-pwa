@@ -54,7 +54,7 @@ export function ResultsSpImportPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<ApplyResultsSpReport | null>(null);
-  const [overwriteExistingSp, setOverwriteExistingSp] = useState(true);
+  const [overwriteExistingSp, setOverwriteExistingSp] = useState(false);
 
   if (!open) return null;
 

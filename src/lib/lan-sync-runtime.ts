@@ -34,6 +34,7 @@ type LiveListener = {
 
 const DEVICE_KEY = "yard-lan-device-id";
 const POLL_MS = 1500;
+const POLL_ERROR_MAX_MS = 12_000;
 
 function log(stage: string, detail?: Record<string, unknown>) {
   if (detail) console.info("[lan-sync]", stage, detail);
@@ -63,6 +64,9 @@ function snapshotEqual(a: unknown, b: unknown): boolean {
 const listeners = new Set<LiveListener>();
 let pollTimer: number | null = null;
 let inFlight = false;
+let pollDelayMs = POLL_MS;
+let biasRemoteApplySuppressed = false;
+let lastAppliedBiasJson = "";
 let revision = 0;
 let pendingGeneration = 0;
 let ackedGeneration = 0;
@@ -72,6 +76,29 @@ let pendingSp: ResultedSpMeetingState | null = null;
 let lastStatus: LanSyncUiStatus = { phase: "off", pending: false };
 let hostname: string | undefined;
 let lastOkAt: string | undefined;
+
+export function setBiasRemoteApplySuppressed(suppressed: boolean) {
+  biasRemoteApplySuppressed = suppressed;
+}
+
+function schedulePoll() {
+  if (typeof window === "undefined") return;
+  if (pollTimer != null) window.clearInterval(pollTimer);
+  pollTimer = window.setInterval(() => {
+    void tick();
+  }, pollDelayMs);
+}
+
+function noteSyncOk() {
+  if (pollDelayMs === POLL_MS) return;
+  pollDelayMs = POLL_MS;
+  schedulePoll();
+}
+
+function noteSyncError() {
+  pollDelayMs = Math.min(POLL_ERROR_MAX_MS, pollDelayMs === POLL_MS ? POLL_MS * 2 : pollDelayMs * 2);
+  schedulePoll();
+}
 
 function emitStatus(partial: Partial<LanSyncUiStatus>) {
   lastStatus = { ...lastStatus, hostname, lastOkAt, ...partial };
@@ -101,8 +128,16 @@ function applyDoc(doc: LanLiveDoc, source: "push" | "pull") {
     for (const listener of listeners) listener.onAssessments?.(assessments, meta);
   }
   if (doc.bias && typeof doc.bias === "object") {
-    const bias = doc.bias as RaceDayBiasState;
-    for (const listener of listeners) listener.onBias?.(bias, meta);
+    if (biasRemoteApplySuppressed) {
+      log("bias-apply-deferred-editing", { meetingId, revision });
+    } else {
+      const bias = doc.bias as RaceDayBiasState;
+      const serialized = JSON.stringify(bias);
+      if (serialized !== lastAppliedBiasJson) {
+        lastAppliedBiasJson = serialized;
+        for (const listener of listeners) listener.onBias?.(bias, meta);
+      }
+    }
   }
   if (doc.resultedSp && typeof doc.resultedSp === "object") {
     const sp = doc.resultedSp as ResultedSpMeetingState;
@@ -142,9 +177,11 @@ async function tick() {
         config,
       });
       if (!result.ok) {
+        noteSyncError();
         emitStatus({ phase: "error", pending: true, meetingId, error: result.error });
         return;
       }
+      noteSyncOk();
       if (result.doc) applyDoc(result.doc, "push");
       if (gen === pendingGeneration) ackedGeneration = gen;
       lastOkAt = new Date().toISOString();
@@ -166,9 +203,11 @@ async function tick() {
     });
     const pulled = await pullLiveDoc({ folderPath: folder, revision, config });
     if (!pulled.ok) {
+      noteSyncError();
       emitStatus({ phase: "error", pending: false, meetingId, error: pulled.error });
       return;
     }
+    noteSyncOk();
     if (pulled.unchanged) {
       lastOkAt = lastOkAt ?? new Date().toISOString();
       emitStatus({ phase: "connected", pending: false, meetingId, error: undefined, lastOkAt });
@@ -180,6 +219,7 @@ async function tick() {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Sync failed";
     log("tick-failed", { error: message });
+    noteSyncError();
     emitStatus({ phase: "error", pending, meetingId, error: message });
   } finally {
     inFlight = false;
@@ -189,11 +229,9 @@ async function tick() {
 function ensurePolling() {
   if (typeof window === "undefined") return;
   if (pollTimer != null) return;
-  log("poll-start", { intervalMs: POLL_MS, deviceId: deviceId() });
+  log("poll-start", { intervalMs: pollDelayMs, deviceId: deviceId() });
   void tick();
-  pollTimer = window.setInterval(() => {
-    void tick();
-  }, POLL_MS);
+  schedulePoll();
 }
 
 export function startLanLiveSync() {

@@ -198,6 +198,8 @@ export function mergeAssessmentEntry(local: Assessment | undefined, remote: Asse
   });
 }
 
+export { mergeBiasState } from "@/lib/race-day-bias/bias-merge";
+
 export function mergeAssessments(
   local: Record<string, Assessment> | undefined,
   remote: Record<string, Assessment> | undefined,

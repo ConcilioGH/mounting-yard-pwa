@@ -185,21 +185,52 @@ function mergeAssessments(local, remote) {
   return out;
 }
 
+function text(value) {
+  return String(value ?? "").trim();
+}
+
+function pickIndependentField(localValue, remoteValue, localAt, remoteAt) {
+  const lt = stamp(localAt);
+  const rt = stamp(remoteAt);
+  if (rt !== lt) {
+    const useRemote = rt > lt;
+    return {
+      value: useRemote ? remoteValue : localValue,
+      time: String((useRemote ? remoteAt : localAt) || ""),
+    };
+  }
+  return { value: localValue || remoteValue, time: String(localAt || remoteAt || "") };
+}
+
+function positionStamp(slot) {
+  if (!slot) return "";
+  return slot.positionCodeUpdatedAt || (text(slot.positionCode) ? slot.updatedAt || "" : "");
+}
+
+function spStamp(slot) {
+  if (!slot) return "";
+  return slot.spUpdatedAt || (text(slot.sp) ? slot.updatedAt || "" : "");
+}
+
 function mergeSlot(local, remote) {
   const left = local ?? emptySlot();
   const right = remote ?? emptySlot();
-  const lt = stamp(left.updatedAt);
-  const rt = stamp(right.updatedAt);
-  if (rt > lt) return right;
-  if (lt > rt) return left;
-  if (!lt && !rt) {
-    return {
-      positionCode: String(left.positionCode ?? "").trim() || String(right.positionCode ?? ""),
-      sp: String(left.sp ?? "").trim() || String(right.sp ?? ""),
-      updatedAt: left.updatedAt || right.updatedAt || "",
-    };
-  }
-  return left;
+  const position = pickIndependentField(
+    text(left.positionCode),
+    text(right.positionCode),
+    positionStamp(left),
+    positionStamp(right),
+  );
+  const sp = pickIndependentField(text(left.sp), text(right.sp), spStamp(left), spStamp(right));
+  const updatedAt =
+    stamp(left.updatedAt) >= stamp(right.updatedAt)
+      ? left.updatedAt || sp.time || position.time
+      : right.updatedAt || sp.time || position.time;
+  const slot = { positionCode: position.value, sp: sp.value };
+  if (position.time) slot.positionCodeUpdatedAt = position.time;
+  if (sp.time) slot.spUpdatedAt = sp.time;
+  if (updatedAt) slot.updatedAt = updatedAt;
+  return slot;
 }
 
 function mergeBiasRace(local, remote) {

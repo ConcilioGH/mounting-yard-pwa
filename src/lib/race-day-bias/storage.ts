@@ -102,6 +102,12 @@ function normalizeFinisherSlot(value: unknown): FinisherSlot {
     if (typeof record.updatedAt === "string" && record.updatedAt.trim()) {
       slot.updatedAt = record.updatedAt;
     }
+    if (typeof record.positionCodeUpdatedAt === "string" && record.positionCodeUpdatedAt.trim()) {
+      slot.positionCodeUpdatedAt = record.positionCodeUpdatedAt;
+    }
+    if (typeof record.spUpdatedAt === "string" && record.spUpdatedAt.trim()) {
+      slot.spUpdatedAt = record.spUpdatedAt;
+    }
     return slot;
   }
   return emptyFinisherSlot();
@@ -244,18 +250,24 @@ export function saveRaceDayBiasStateForMeeting(meetingId: string, state: RaceDay
       fourth: emptyFinisherSlot(),
     };
     for (const field of POSITION_FIELDS) {
-      normalized[field] = {
-        positionCode: sanitizePositionCodeInput(race[field].positionCode),
-        sp: sanitizeSpInput(race[field].sp),
+      const slot = race[field];
+      const next: FinisherSlot = {
+        positionCode: sanitizePositionCodeInput(slot.positionCode),
+        sp: sanitizeSpInput(slot.sp),
       };
+      if (slot.updatedAt) next.updatedAt = slot.updatedAt;
+      if (slot.positionCodeUpdatedAt) next.positionCodeUpdatedAt = slot.positionCodeUpdatedAt;
+      if (slot.spUpdatedAt) next.spUpdatedAt = slot.spUpdatedAt;
+      normalized[field] = next;
     }
+    if (race.updatedAt) normalized.updatedAt = race.updatedAt;
     return normalized;
   });
 
   const payload: RaceDayBiasState = {
     ...state,
     races,
-    updatedAt: new Date().toISOString(),
+    updatedAt: state.updatedAt || new Date().toISOString(),
   };
 
   localStorage.setItem(biasKey, JSON.stringify(payload));
