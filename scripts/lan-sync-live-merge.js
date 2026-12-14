@@ -299,6 +299,65 @@ function emptyLiveDoc(meetingId) {
   };
 }
 
+function assessmentObservations(assessment) {
+  const persisted = persistAssessment(assessment);
+  return {
+    positive: persisted.positive,
+    negative: persisted.negative,
+    gear: persisted.gear,
+    wet: persisted.wet ?? null,
+    defecation: persisted.defecation ?? null,
+    urinationObserved: persisted.urinationObserved ?? false,
+    fetlockTape: persisted.fetlockTape ?? null,
+    notes: persisted.notes ?? "",
+  };
+}
+
+function canonicalizeAssessments(assessments) {
+  const out = {};
+  for (const [key, value] of Object.entries(assessments && typeof assessments === "object" ? assessments : {})) {
+    out[key] = assessmentObservations(value);
+  }
+  return out;
+}
+
+function biasObservations(bias) {
+  if (!bias || typeof bias !== "object") return null;
+  return {
+    meetingLabel: bias.meetingLabel || "",
+    races: (bias.races || []).map((race) => ({
+      raceNo: String(race.raceNo || ""),
+      first: { positionCode: text(race.first && race.first.positionCode), sp: text(race.first && race.first.sp) },
+      second: { positionCode: text(race.second && race.second.positionCode), sp: text(race.second && race.second.sp) },
+      third: { positionCode: text(race.third && race.third.positionCode), sp: text(race.third && race.third.sp) },
+      fourth: { positionCode: text(race.fourth && race.fourth.positionCode), sp: text(race.fourth && race.fourth.sp) },
+    })),
+  };
+}
+
+function resultedSpObservations(sp) {
+  if (!sp || typeof sp !== "object") return null;
+  const races = {};
+  for (const [raceNo, race] of Object.entries(sp.races || {})) {
+    races[raceNo] = {
+      status: race && race.status,
+      runners: race && race.runners,
+      source: race && race.source,
+      importedAt: race && race.importedAt,
+    };
+  }
+  return { meetingId: sp.meetingId || "", races };
+}
+
+function livePayloadFingerprint(doc) {
+  return JSON.stringify({
+    meetingId: String(doc?.meetingId || ""),
+    assessments: canonicalizeAssessments(doc && doc.assessments),
+    bias: biasObservations(doc && doc.bias),
+    resultedSp: resultedSpObservations(doc && doc.resultedSp),
+  });
+}
+
 function mergeLiveDoc(existing, incoming) {
   const base = existing && typeof existing === "object" ? existing : emptyLiveDoc(incoming?.meetingId);
   const next = {
@@ -317,6 +376,9 @@ function mergeLiveDoc(existing, incoming) {
   if (incoming && Object.prototype.hasOwnProperty.call(incoming, "resultedSp") && incoming.resultedSp) {
     next.resultedSp = mergeResultedSpState(next.resultedSp, incoming.resultedSp);
   }
+  if (livePayloadFingerprint(base) === livePayloadFingerprint(next) && Number(base.revision || 0) > 0) {
+    return base;
+  }
   next.revision = Number(base.revision || 0) + 1;
   next.updatedAt = new Date().toISOString();
   next.lastWriter = incoming?.lastWriter || incoming?.deviceId
@@ -332,4 +394,5 @@ module.exports = {
   mergeResultedSpState,
   mergeLiveDoc,
   emptyLiveDoc,
+  livePayloadFingerprint,
 };

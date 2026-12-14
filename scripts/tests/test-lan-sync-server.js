@@ -173,6 +173,28 @@ async function request(port, { method, path: urlPath, token, body }) {
     assert.equal(cleared.json.doc.assessments["R1-1"].positive["Clean+"], 0);
     assert.equal(cleared.json.doc.assessments["R1-1"].positive["Fluent+"], 1);
 
+    const echo = await request(port, {
+      method: "POST",
+      path: "/v1/live",
+      token,
+      body: {
+        folderPath: "meetings/_lan-sync-test",
+        meetingId: "2026-11-14-sandown-hillside",
+        deviceId: "ipad",
+        assessments: {
+          "R1-1": {
+            positive: { "Clean+": 0, "Fluent+": 1 },
+            negative: {},
+            gear: {},
+            notes: "",
+            updatedAt: "2026-12-02T00:00:20.000Z",
+          },
+        },
+      },
+    });
+    assert.equal(echo.json.unchanged, true);
+    assert.equal(echo.json.revision, cleared.json.revision, "unchanged POST must not increase hub revision");
+
     const pulledLive = await request(port, {
       method: "GET",
       path: "/v1/live?folder=meetings/_lan-sync-test",

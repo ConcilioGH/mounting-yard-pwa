@@ -95,6 +95,14 @@ const live = mergeLiveDoc(
   { meetingId: "2026-11-14-sandown-hillside", deviceId: "laptop", assessments: {} },
 );
 assert.equal(live.assessments["R1-1"].positive["Clean+"], 2);
+assert.equal(live.revision, 1, "unchanged payload must not bump hub revision");
+
+const liveEcho = mergeLiveDoc(live, {
+  meetingId: "2026-11-14-sandown-hillside",
+  deviceId: "ipad",
+  assessments: older,
+});
+assert.equal(liveEcho.revision, 1, "echo of the same observations must not bump revision");
 
 const cleared = mergeAssessments(
   {

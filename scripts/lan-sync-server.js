@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
 const { spawnSync } = require("node:child_process");
 const { emptyLiveDoc, mergeLiveDoc } = require("./lan-sync-live-merge.js");
 
-const ROOT = path.resolve(__dirname, "..");
+const ROOT = path.resolve(process.env.LAN_SYNC_ROOT || path.join(__dirname, ".."));
 const STATE_DIR = path.join(ROOT, ".lan-sync");
 const DEFAULT_PORT = 8787;
 const STARTED_AT = new Date().toISOString();
@@ -304,11 +304,16 @@ async function handleRequest(req, res, token) {
     try {
       const existing = readLiveDoc(body.folderPath);
       const merged = mergeLiveDoc(existing, body);
-      const savedTo = writeLiveDoc(body.folderPath, merged);
+      const unchanged = Number(merged.revision || 0) === Number(existing.revision || 0);
+      const dest = liveSyncPath(body.folderPath);
+      if (!dest) throw new Error("Invalid meeting folder");
+      const savedTo = unchanged
+        ? `${dest.folder}/live-sync.json`
+        : writeLiveDoc(body.folderPath, merged);
       appendLog(
-        `live ${savedTo} rev=${merged.revision} meetingId=${merged.meetingId} device=${body.deviceId || ""} keys=${Object.keys(merged.assessments || {}).length}`,
+        `live ${savedTo} rev=${merged.revision} unchanged=${unchanged} meetingId=${merged.meetingId} device=${body.deviceId || ""} keys=${Object.keys(merged.assessments || {}).length}`,
       );
-      json(res, 200, { ok: true, savedTo, revision: merged.revision, doc: merged });
+      json(res, 200, { ok: true, unchanged, savedTo, revision: merged.revision, doc: merged });
     } catch (error) {
       json(res, 400, { ok: false, error: error instanceof Error ? error.message : "Live write failed" });
     }

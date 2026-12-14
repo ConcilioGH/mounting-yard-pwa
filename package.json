@@ -18,6 +18,7 @@
     "test:resulted-sp-placement": "node scripts/test-resulted-sp-bias-placement.mts",
     "test:resulted-sp-race-count": "tsx scripts/test-resulted-sp-race-count.cts",
     "test:resulted-sp-active-races": "node scripts/test-resulted-sp-active-races.mts",
+    "test:lan-sync": "node scripts/tests/test-lan-sync-server.js && node scripts/tests/test-lan-sync-live-merge.js && npx tsx scripts/tests/test-lan-sync-client.mts && npx tsx scripts/tests/test-lan-sync-runtime.mts",
     "create-master-csv": "node scripts/create-master-csv.js",
     "build-meeting-csv": "node scripts/create-master-csv.js",
     "sync": "node scripts/lan-sync-server.js",

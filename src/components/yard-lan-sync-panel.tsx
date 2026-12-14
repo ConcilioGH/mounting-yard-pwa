@@ -13,6 +13,7 @@ import {
   getLanSyncUiStatus,
   LAN_SYNC_STATUS_EVENT,
   startLanLiveSync,
+  stopLanLiveSync,
   type LanSyncUiPhase,
   type LanSyncUiStatus,
 } from "@/lib/lan-sync-runtime";
@@ -95,12 +96,13 @@ export function YardLanSyncPanel({ lastPush, appearance = "light" }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [open, lastPush, syncStatus.phase]);
+  }, [open, lastPush]);
 
   const saveAndTest = async () => {
     const config = { url: normalizeLanSyncUrl(url), token: token.trim() };
     if (!config.url || !config.token) {
       clearLanSyncConfig();
+      stopLanLiveSync();
       setHostname("");
       setSyncStatus({ phase: "off", pending: false });
       return;
@@ -200,6 +202,7 @@ export function YardLanSyncPanel({ lastPush, appearance = "light" }: Props) {
                 className="rounded-2xl border border-slate-200 px-4 py-3 font-semibold"
                 onClick={() => {
                   clearLanSyncConfig();
+                  stopLanLiveSync();
                   applyConfig(null);
                   setHostname("");
                   setSyncStatus({ phase: "off", pending: false });
