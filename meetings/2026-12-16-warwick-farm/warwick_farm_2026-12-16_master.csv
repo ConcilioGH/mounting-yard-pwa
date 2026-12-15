@@ -1,0 +1,78 @@
+race_id,track,race_no,race_title,distance,grade,going,rail,weather,penetrometer,track_information,runner_no,no,horse,horse_name,name,horse_code,barrier,trainer,jockey,odds,w_ir,ear_muffs_worn,fetlock_prev,source
+R1,Warwick Farm,1,2:20 pm Tab Plate,1100m,Maiden,Soft 5,True,,,,1,1,Broadway Affairs,Broadway Affairs,Broadway Affairs,,1,Kristen Buchanan,Alysha Collett,$35,6,unknown,none,racenet
+R1,Warwick Farm,1,2:20 pm Tab Plate,1100m,Maiden,Soft 5,True,,,,3,3,Golden Geisha,Golden Geisha,Golden Geisha,,6,Bryce Heys,James McDonald,$4.6,,unknown,unknown,racenet
+R1,Warwick Farm,1,2:20 pm Tab Plate,1100m,Maiden,Soft 5,True,,,,4,4,Hardanger,Hardanger,Hardanger,,3,Michael Freedman,Tommy Berry,$1.85,4.8,unknown,unknown,racenet
+R1,Warwick Farm,1,2:20 pm Tab Plate,1100m,Maiden,Soft 5,True,,,,5,5,Jungle Green,Jungle Green,Jungle Green,,4,Chris Waller,Siena Grima (a-2),$9,3.7,unknown,unknown,racenet
+R1,Warwick Farm,1,2:20 pm Tab Plate,1100m,Maiden,Soft 5,True,,,,6,6,Latest Flame,Latest Flame,Latest Flame,,5,Brad Widdup,Zac Lloyd,$9.5,3.7,unknown,unknown,racenet
+R1,Warwick Farm,1,2:20 pm Tab Plate,1100m,Maiden,Soft 5,True,,,,7,7,Warrimoo,Warrimoo,Warrimoo,,2,Chris Waller,Zac Lloyd,$5,,unknown,unknown,racenet
+R2,Warwick Farm,2,2:55 pm Vinnie @ Yarraman Park Plate,1300m,Maiden,Soft 5,True,,,,1,1,Barr Turn,Barr Turn,Barr Turn,,7,Brad Widdup,Kerrin McEvoy,$11,2,unknown,unknown,racenet
+R2,Warwick Farm,2,2:55 pm Vinnie @ Yarraman Park Plate,1300m,Maiden,Soft 5,True,,,,2,2,Czecho,Czecho,Czecho,,5,Jarrod Austin,Braith Nock (a-1.5),$81,,unknown,unknown,racenet
+R2,Warwick Farm,2,2:55 pm Vinnie @ Yarraman Park Plate,1300m,Maiden,Soft 5,True,,,,3,3,Dartanu,Dartanu,Dartanu,,1,Theresa Bateup,Coriah Keatings (a-3),$4.2,1.2,unknown,unknown,racenet
+R2,Warwick Farm,2,2:55 pm Vinnie @ Yarraman Park Plate,1300m,Maiden,Soft 5,True,,,,4,4,Duloc,Duloc,Duloc,,6,Chris Waller,Siena Grima (a-2),$19,2.8,unknown,unknown,racenet
+R2,Warwick Farm,2,2:55 pm Vinnie @ Yarraman Park Plate,1300m,Maiden,Soft 5,True,,,,5,5,Dux Proximus,Dux Proximus,Dux Proximus,,9,Chris Waller,James McDonald,$10,7,unknown,unknown,racenet
+R2,Warwick Farm,2,2:55 pm Vinnie @ Yarraman Park Plate,1300m,Maiden,Soft 5,True,,,,6,6,Order Of The Day,Order Of The Day,Order Of The Day,,2,Amanda Turner,Reece Jones,$81,7,unknown,unknown,racenet
+R2,Warwick Farm,2,2:55 pm Vinnie @ Yarraman Park Plate,1300m,Maiden,Soft 5,True,,,,7,7,Saltwater,Saltwater,Saltwater,,3,Gai Waterhouse & Adrian Bott,Tim Clark,$2.9,,unknown,unknown,racenet
+R2,Warwick Farm,2,2:55 pm Vinnie @ Yarraman Park Plate,1300m,Maiden,Soft 5,True,,,,8,8,The Munster,The Munster,The Munster,,4,Theresa Bateup Jean,Van Overmeire,$12,3,unknown,unknown,racenet
+R2,Warwick Farm,2,2:55 pm Vinnie @ Yarraman Park Plate,1300m,Maiden,Soft 5,True,,,,9,9,Divine Gal,Divine Gal,Divine Gal,,8,Chris Waller,Zac Lloyd,$3.8,4,unknown,unknown,racenet
+R3,Warwick Farm,3,3:30 pm First Shinzo Yearlings 2027 Handicap,1600m,Handicap,Soft 5,True,,,,1,1,King Kikau,King Kikau,King Kikau,,5,Wayne Wilkes,Shae Wilkes (a-3),$27,6.9,unknown,unknown,racenet
+R3,Warwick Farm,3,3:30 pm First Shinzo Yearlings 2027 Handicap,1600m,Handicap,Soft 5,True,,,,3,3,De Louviere,De Louviere,De Louviere,,8,Matthew Smith,Nash Rawiller,$6.5,7.9,unknown,unknown,racenet
+R3,Warwick Farm,3,3:30 pm First Shinzo Yearlings 2027 Handicap,1600m,Handicap,Soft 5,True,,,,4,4,Flamboyant Lad,Flamboyant Lad,Flamboyant Lad,,4,Liam Ruddy,Tim Clark,$6.5,3.2,unknown,unknown,racenet
+R3,Warwick Farm,3,3:30 pm First Shinzo Yearlings 2027 Handicap,1600m,Handicap,Soft 5,True,,,,5,5,Djapana,Djapana,Djapana,,6,Clarry Conners,Mollie Fitzgerald (a-2),$10,8.4,unknown,none,racenet
+R3,Warwick Farm,3,3:30 pm First Shinzo Yearlings 2027 Handicap,1600m,Handicap,Soft 5,True,,,,6,6,My Phar Lady,My Phar Lady,My Phar Lady,,3,Richard & Will Freedman,Chad Schofield,$7.5,7.1,unknown,unknown,racenet
+R3,Warwick Farm,3,3:30 pm First Shinzo Yearlings 2027 Handicap,1600m,Handicap,Soft 5,True,,,,7,7,Up To Mischief,Up To Mischief,Up To Mischief,,1,Jason Deamer,Zac Lloyd,$1.85,5.7,unknown,none,racenet
+R3,Warwick Farm,3,3:30 pm First Shinzo Yearlings 2027 Handicap,1600m,Handicap,Soft 5,True,,,,8,8,Shadashi,Shadashi,Shadashi,,2,Edward Cummings,Ashley Morgan,$26,7.4,unknown,unknown,racenet
+R3,Warwick Farm,3,3:30 pm First Shinzo Yearlings 2027 Handicap,1600m,Handicap,Soft 5,True,,,,9,9,Dream Inherit,Dream Inherit,Dream Inherit,,9,Becky Byrne,Emma Ly (a-3),$41,3.5,unknown,unknown,racenet
+R3,Warwick Farm,3,3:30 pm First Shinzo Yearlings 2027 Handicap,1600m,Handicap,Soft 5,True,,,,10,10,Luna Angel,Luna Angel,Luna Angel,,7,Garry Kirkup,Leeshelle Small (a-3),$27,4.1,unknown,unknown,racenet
+R4,Warwick Farm,4,4:05 pm Irresistible Pools And Spas Handicap,2200m,Handicap,Soft 5,True,,,,1,1,Freddie Bassett,Freddie Bassett,Freddie Bassett,,9,Annabel & Rob Archibald,Mollie Fitzgerald (a-2),$13,3,unknown,unknown,racenet
+R4,Warwick Farm,4,4:05 pm Irresistible Pools And Spas Handicap,2200m,Handicap,Soft 5,True,,,,2,2,Nkosi,Nkosi,Nkosi,,12,Ciaron Maher,Anna Roper (a-1.5),$8,3.3,unknown,unknown,racenet
+R4,Warwick Farm,4,4:05 pm Irresistible Pools And Spas Handicap,2200m,Handicap,Soft 5,True,,,,3,3,Malbork Castle,Malbork Castle,Malbork Castle,,3,Richard Litt,Shannen Llewellyn (a-3),$17,5.7,unknown,unknown,racenet
+R4,Warwick Farm,4,4:05 pm Irresistible Pools And Spas Handicap,2200m,Handicap,Soft 5,True,,,,5,5,Sonic Bender,Sonic Bender,Sonic Bender,,14,Chris Waller,Zac Lloyd,$5,7.4,unknown,none,racenet
+R4,Warwick Farm,4,4:05 pm Irresistible Pools And Spas Handicap,2200m,Handicap,Soft 5,True,,,,6,6,Powerful Prayer,Powerful Prayer,Powerful Prayer,,4,John Thompson,Kerrin McEvoy,$8,6,unknown,unknown,racenet
+R4,Warwick Farm,4,4:05 pm Irresistible Pools And Spas Handicap,2200m,Handicap,Soft 5,True,,,,7,7,Siccius,Siccius,Siccius,,7,Kris Lees,Chad Schofield,$23,3.5,unknown,unknown,racenet
+R4,Warwick Farm,4,4:05 pm Irresistible Pools And Spas Handicap,2200m,Handicap,Soft 5,True,,,,9,9,Bearings,Bearings,Bearings,,2,John Sargent,James McDonald,$4,7.6,unknown,unknown,racenet
+R4,Warwick Farm,4,4:05 pm Irresistible Pools And Spas Handicap,2200m,Handicap,Soft 5,True,,,,10,10,Think I Do,Think I Do,Think I Do,,11,"Barbara Joseph, Paul & Matt Jones",Louise Day,$31,4.1,unknown,unknown,racenet
+R4,Warwick Farm,4,4:05 pm Irresistible Pools And Spas Handicap,2200m,Handicap,Soft 5,True,,,,11,11,Roses Imminente,Roses Imminente,Roses Imminente,,13,Lou Mary,Braith Nock (a-1.5),$15,8,unknown,unknown,racenet
+R4,Warwick Farm,4,4:05 pm Irresistible Pools And Spas Handicap,2200m,Handicap,Soft 5,True,,,,12,12,Aladdin's Girl,Aladdin's Girl,Aladdin's Girl,,10,Chris Waller,Siena Grima (a-2),$15,6.2,unknown,unknown,racenet
+R4,Warwick Farm,4,4:05 pm Irresistible Pools And Spas Handicap,2200m,Handicap,Soft 5,True,,,,13,13,Burgundy Girl,Burgundy Girl,Burgundy Girl,,8,Keith Dryden & Libby Snowden,Alysha Collett,$71,7.9,unknown,unknown,racenet
+R4,Warwick Farm,4,4:05 pm Irresistible Pools And Spas Handicap,2200m,Handicap,Soft 5,True,,,,14,14,Moordyup,Moordyup,Moordyup,,6,Joseph Pride,Regan Bayliss,$23,7,unknown,unknown,racenet
+R4,Warwick Farm,4,4:05 pm Irresistible Pools And Spas Handicap,2200m,Handicap,Soft 5,True,,,,15,15,Serpico,Serpico,Serpico,,5,David Payne,Tom Sherry,$12,7.6,unknown,unknown,racenet
+R4,Warwick Farm,4,4:05 pm Irresistible Pools And Spas Handicap,2200m,Handicap,Soft 5,True,,,,16,16,Spurline,Spurline,Spurline,,1,Tom Wilson,Olivia Chambers (a-3),$26,8.1,unknown,unknown,racenet
+R5,Warwick Farm,5,4:40 pm Hawaii Five Oh @ Vinery Stud Handicap,1000m,Handicap,Soft 5,True,,,,1,1,Zouripper,Zouripper,Zouripper,,4,Joseph Pride,Leeshelle Small (a-3),$7.5,7.7,unknown,unknown,racenet
+R5,Warwick Farm,5,4:40 pm Hawaii Five Oh @ Vinery Stud Handicap,1000m,Handicap,Soft 5,True,,,,2,2,Cassiel,Cassiel,Cassiel,,7,Peter Snowden,Kerrin McEvoy,$2.3,2.6,unknown,unknown,racenet
+R5,Warwick Farm,5,4:40 pm Hawaii Five Oh @ Vinery Stud Handicap,1000m,Handicap,Soft 5,True,,,,3,3,Aleppo Pine,Aleppo Pine,Aleppo Pine,,2,Richard Litt,James McDonald,$2.7,4.9,unknown,none,racenet
+R5,Warwick Farm,5,4:40 pm Hawaii Five Oh @ Vinery Stud Handicap,1000m,Handicap,Soft 5,True,,,,4,4,Century Song,Century Song,Century Song,,1,Robert & Luke Price,Ashley Morgan,$15,7.3,unknown,none,racenet
+R5,Warwick Farm,5,4:40 pm Hawaii Five Oh @ Vinery Stud Handicap,1000m,Handicap,Soft 5,True,,,,5,5,Do Ya Punk,Do Ya Punk,Do Ya Punk,,5,Becky Byrne,Emma Ly (a-3),$201,8.4,unknown,unknown,racenet
+R5,Warwick Farm,5,4:40 pm Hawaii Five Oh @ Vinery Stud Handicap,1000m,Handicap,Soft 5,True,,,,6,6,Who But Roo,Who But Roo,Who But Roo,,11,Garry Kirkup Deon,Le Roux (a-3),$21,3.2,unknown,unknown,racenet
+R5,Warwick Farm,5,4:40 pm Hawaii Five Oh @ Vinery Stud Handicap,1000m,Handicap,Soft 5,True,,,,7,7,Like A Surgeon,Like A Surgeon,Like A Surgeon,,10,,Brad Widdup,$15,6,unknown,unknown,racenet
+R5,Warwick Farm,5,4:40 pm Hawaii Five Oh @ Vinery Stud Handicap,1000m,Handicap,Soft 5,True,,,,8,8,Vingt Neuf Noir,Vingt Neuf Noir,Vingt Neuf Noir,,9,John Thompson,Zac Lloyd,$17,6.7,unknown,unknown,racenet
+R5,Warwick Farm,5,4:40 pm Hawaii Five Oh @ Vinery Stud Handicap,1000m,Handicap,Soft 5,True,,,,9,9,Bode Akuna,Bode Akuna,Bode Akuna,,6,Jason Coyle,Mollie Fitzgerald (a-2),$101,7.7,unknown,none,racenet
+R5,Warwick Farm,5,4:40 pm Hawaii Five Oh @ Vinery Stud Handicap,1000m,Handicap,Soft 5,True,,,,10,10,No Statement,No Statement,No Statement,,3,Mike Van Gestel,Molly Bourke,$126,2.4,unknown,unknown,racenet
+R5,Warwick Farm,5,4:40 pm Hawaii Five Oh @ Vinery Stud Handicap,1000m,Handicap,Soft 5,True,,,,11,11,Lady Shenanigans,Lady Shenanigans,Lady Shenanigans,,8,Mitchell & Desiree Kearney,Olivia Chambers (a-3),$201,4,unknown,"3,4",racenet
+R6,Warwick Farm,6,5:15 pm Buy An Arrowfield Graduate Handicap,1200m,Handicap,Soft 5,True,,,,1,1,Bel Merci,Bel Merci,Bel Merci,,6,Ciaron Maher,Chad Schofield,$11,8.5,unknown,unknown,racenet
+R6,Warwick Farm,6,5:15 pm Buy An Arrowfield Graduate Handicap,1200m,Handicap,Soft 5,True,,,,2,2,Loera,Loera,Loera,,5,Gai Waterhouse & Adrian Bott,Tim Clark,$2.35,1.8,unknown,unknown,racenet
+R6,Warwick Farm,6,5:15 pm Buy An Arrowfield Graduate Handicap,1200m,Handicap,Soft 5,True,,,,3,3,Scintilla,Scintilla,Scintilla,,12,Les Bridge,Anna Roper (a-1.5),$35,4.4,unknown,unknown,racenet
+R6,Warwick Farm,6,5:15 pm Buy An Arrowfield Graduate Handicap,1200m,Handicap,Soft 5,True,,,,4,4,Show Business,Show Business,Show Business,,2,Matthew Smith,Zac Lloyd,$7.5,5.8,unknown,unknown,racenet
+R6,Warwick Farm,6,5:15 pm Buy An Arrowfield Graduate Handicap,1200m,Handicap,Soft 5,True,,,,5,5,Brightburn,Brightburn,Brightburn,,4,Joseph Pride,James McDonald,$2.6,3.1,unknown,none,racenet
+R6,Warwick Farm,6,5:15 pm Buy An Arrowfield Graduate Handicap,1200m,Handicap,Soft 5,True,,,,6,6,Sapphire Rose,Sapphire Rose,Sapphire Rose,,11,Bjorn Baker,Mollie Fitzgerald (a-2),$21,5.1,unknown,unknown,racenet
+R6,Warwick Farm,6,5:15 pm Buy An Arrowfield Graduate Handicap,1200m,Handicap,Soft 5,True,,,,7,7,Lighthouse Lass,Lighthouse Lass,Lighthouse Lass,,9,Richard & Will Freedman,Reece Jones,$61,6.4,unknown,unknown,racenet
+R6,Warwick Farm,6,5:15 pm Buy An Arrowfield Graduate Handicap,1200m,Handicap,Soft 5,True,,,,8,8,Miss Supernova,Miss Supernova,Miss Supernova,,1,Gerald Ryan & Sterling Alexiou,Kerrin McEvoy,$35,3.7,unknown,unknown,racenet
+R6,Warwick Farm,6,5:15 pm Buy An Arrowfield Graduate Handicap,1200m,Handicap,Soft 5,True,,,,9,9,Saloon Passage,Saloon Passage,Saloon Passage,,7,Chris Waller,Tyler Schiller,$71,6.8,unknown,none,racenet
+R6,Warwick Farm,6,5:15 pm Buy An Arrowfield Graduate Handicap,1200m,Handicap,Soft 5,True,,,,11,11,Take Flight,Take Flight,Take Flight,,3,David Payne,Tom Sherry,$41,5.9,unknown,unknown,racenet
+R6,Warwick Farm,6,5:15 pm Buy An Arrowfield Graduate Handicap,1200m,Handicap,Soft 5,True,,,,12,12,Dawn Or Dusk,Dawn Or Dusk,Dawn Or Dusk,,8,Matthew Smith Jean,Van Overmeire,$46,7.1,unknown,unknown,racenet
+R6,Warwick Farm,6,5:15 pm Buy An Arrowfield Graduate Handicap,1200m,Handicap,Soft 5,True,,,,13,13,Share The Joy,Share The Joy,Share The Joy,,10,Mitchell &,Desiree Kearney,$201,5.7,unknown,unknown,racenet
+R7,Warwick Farm,7,5:50 pm Asahi Super Dry Handicap,1400m,Handicap,Soft 5,True,,,,1,1,Automne Tree,Automne Tree,Automne Tree,,8,Chris Waller,Anna Roper (a-1.5),$23,5.7,unknown,unknown,racenet
+R7,Warwick Farm,7,5:50 pm Asahi Super Dry Handicap,1400m,Handicap,Soft 5,True,,,,2,2,Ivan's Hero,Ivan's Hero,Ivan's Hero,,1,Chris Waller,James McDonald,$13,3.9,unknown,unknown,racenet
+R7,Warwick Farm,7,5:50 pm Asahi Super Dry Handicap,1400m,Handicap,Soft 5,True,,,,3,3,Champagne Hero,Champagne Hero,Champagne Hero,,16,Gai Waterhouse & Adrian Bott,Tim Clark,$9,5.3,unknown,unknown,racenet
+R7,Warwick Farm,7,5:50 pm Asahi Super Dry Handicap,1400m,Handicap,Soft 5,True,,,,4,4,Cherish Me,Cherish Me,Cherish Me,,6,Ciaron Maher,Shannen Llewellyn (a-3),$23,5.3,unknown,unknown,racenet
+R7,Warwick Farm,7,5:50 pm Asahi Super Dry Handicap,1400m,Handicap,Soft 5,True,,,,5,5,Bodhi Boy,Bodhi Boy,Bodhi Boy,,13,Lyndall Olson,Nash Rawiller,$46,4.4,unknown,unknown,racenet
+R7,Warwick Farm,7,5:50 pm Asahi Super Dry Handicap,1400m,Handicap,Soft 5,True,,,,6,6,Eureka Rebel,Eureka Rebel,Eureka Rebel,,5,Matthew Smith,Kerrin McEvoy,$35,6.1,unknown,unknown,racenet
+R7,Warwick Farm,7,5:50 pm Asahi Super Dry Handicap,1400m,Handicap,Soft 5,True,,,,7,7,Rebel Rhapsody,Rebel Rhapsody,Rebel Rhapsody,,12,Nacim Dilmi,Tyler Schiller,$19,2.9,unknown,unknown,racenet
+R7,Warwick Farm,7,5:50 pm Asahi Super Dry Handicap,1400m,Handicap,Soft 5,True,,,,8,8,Superata,Superata,Superata,,10,Gregory Hickman Jean,Van Overmeire,$21,6.4,unknown,unknown,racenet
+R7,Warwick Farm,7,5:50 pm Asahi Super Dry Handicap,1400m,Handicap,Soft 5,True,,,,9,9,Affermato,Affermato,Affermato,,2,Amanda Turner,Molly Bourke,$91,2.8,unknown,unknown,racenet
+R7,Warwick Farm,7,5:50 pm Asahi Super Dry Handicap,1400m,Handicap,Soft 5,True,,,,10,10,Existential Bob,Existential Bob,Existential Bob,,14,Chris Waller,Siena Grima (a-2),$35,4.7,unknown,unknown,racenet
+R7,Warwick Farm,7,5:50 pm Asahi Super Dry Handicap,1400m,Handicap,Soft 5,True,,,,11,11,Lawless Lucy,Lawless Lucy,Lawless Lucy,,4,John Thompson,Chad Schofield,$2.7,4.9,unknown,unknown,racenet
+R7,Warwick Farm,7,5:50 pm Asahi Super Dry Handicap,1400m,Handicap,Soft 5,True,,,,12,12,Belle Detelle,Belle Detelle,Belle Detelle,,15,Joseph Pride,Regan Bayliss,$51,7.7,unknown,none,racenet
+R7,Warwick Farm,7,5:50 pm Asahi Super Dry Handicap,1400m,Handicap,Soft 5,True,,,,13,13,Time To Dance,Time To Dance,Time To Dance,,9,Bryce Heys,Zac Lloyd,$6.5,7.1,unknown,unknown,racenet
+R7,Warwick Farm,7,5:50 pm Asahi Super Dry Handicap,1400m,Handicap,Soft 5,True,,,,14,14,Konsa,Konsa,Konsa,,11,Chris Waller,Tommy Berry,$17,6.9,unknown,unknown,racenet
+R7,Warwick Farm,7,5:50 pm Asahi Super Dry Handicap,1400m,Handicap,Soft 5,True,,,,15,15,Siragusa,Siragusa,Siragusa,,7,Annabel & Rob Archibald,Mollie Fitzgerald (a-2),$9,4,unknown,unknown,racenet
+R7,Warwick Farm,7,5:50 pm Asahi Super Dry Handicap,1400m,Handicap,Soft 5,True,,,,16,16,Can Expect Greater,Can Expect Greater,Can Expect Greater,,3,Jason Coyle,Alysha Collett,$201,8.1,unknown,unknown,racenet
