@@ -9,7 +9,10 @@
   var MEETING_STORE_KEY = cfg.meetingStoreKey || "ipad-yard-meeting-store-v2";
   var RACES_KEY = cfg.racesKey || "ipad-yard-races-v1";
   var DOWNLOADED_MEETING_KEY = cfg.downloadedMeetingKey || "ipad-yard-downloaded-meeting-v1";
-  var LIBRARY_CACHE_KEY = "ipad-yard-library-cache-v3";
+  var LIBRARY_CACHE_KEY = "mounting-yard-meeting-library-v1";
+  var LIBRARY_CACHE_LEGACY_KEY = "ipad-yard-library-cache-v3";
+  var MEETING_CSV_CACHE_KEY = "mounting-yard-meeting-csvs-v1";
+  var MEETING_ASSESSMENTS_ARCHIVE_KEY = "mounting-yard-assessments-by-meeting-v1";
   var MANIFEST_KEY = cfg.manifestKey || "mounting-yard-meeting-manifest-v1";
   var LAST_MEETING_CSV_KEY = "mounting-yard-last-meeting-csv-v1";
   var LAST_MEETING_CSV_META_KEY = "mounting-yard-last-meeting-csv-meta-v1";
@@ -46,6 +49,7 @@
     libraryMeetings: [],
     libraryLoading: false,
     meetingLoadingPath: null,
+    selectedForOffline: {},
     downloadedMeetingActive: false,
     countdownTimerId: null,
     resultedSpPoller: null,
@@ -538,6 +542,18 @@
         tapCount: this.state.tapCount || 0,
       };
       this.writeMeetingStore(store);
+      try {
+        var archive = {};
+        var rawArchive = localStorage.getItem(MEETING_ASSESSMENTS_ARCHIVE_KEY);
+        if (rawArchive) archive = JSON.parse(rawArchive) || {};
+        archive[meetingId] = {
+          assessments: this.state.assessments || {},
+          savedAt: new Date().toISOString(),
+        };
+        localStorage.setItem(MEETING_ASSESSMENTS_ARCHIVE_KEY, JSON.stringify(archive));
+      } catch (e) {
+        /* ignore quota */
+      }
     },
 
     activateMeetingSession: function (manifest, options) {
@@ -1953,10 +1969,12 @@
     loadCachedLibrary: function () {
       try {
         var raw = localStorage.getItem(LIBRARY_CACHE_KEY);
+        if (!raw) raw = localStorage.getItem(LIBRARY_CACHE_LEGACY_KEY);
         if (!raw) return false;
         var parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          this.libraryMeetings = parsed;
+        var meetings = Array.isArray(parsed) ? parsed : parsed && parsed.meetings;
+        if (Array.isArray(meetings) && meetings.length > 0) {
+          this.libraryMeetings = meetings;
           return true;
         }
       } catch (e) {
@@ -1966,11 +1984,68 @@
     },
 
     cacheLibraryMeetings: function (meetings) {
+      if (!meetings || !meetings.length) return;
       try {
-        localStorage.setItem(LIBRARY_CACHE_KEY, JSON.stringify(meetings));
+        localStorage.setItem(
+          LIBRARY_CACHE_KEY,
+          JSON.stringify({ meetings: meetings, savedAt: new Date().toISOString() }),
+        );
       } catch (e) {
         /* ignore */
       }
+    },
+
+    readCsvCache: function () {
+      try {
+        var raw = localStorage.getItem(MEETING_CSV_CACHE_KEY);
+        if (!raw) return {};
+        var parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    },
+
+    writeCsvCache: function (cache) {
+      try {
+        localStorage.setItem(MEETING_CSV_CACHE_KEY, JSON.stringify(cache));
+      } catch (e) {
+        /* ignore */
+      }
+    },
+
+    saveCachedMeetingCsv: function (meeting, text) {
+      if (!meeting || !meeting.meetingId || !text) return;
+      var cache = this.readCsvCache();
+      cache[meeting.meetingId] = {
+        meetingId: meeting.meetingId,
+        relativePath: meeting.relativePath,
+        fileName: meeting.fileName,
+        label: meeting.label || "",
+        text: text,
+        downloadedAt: new Date().toISOString(),
+      };
+      this.writeCsvCache(cache);
+    },
+
+    loadCachedMeetingCsv: function (meeting) {
+      var cache = this.readCsvCache();
+      if (meeting && meeting.meetingId && cache[meeting.meetingId] && cache[meeting.meetingId].text) {
+        return cache[meeting.meetingId].text;
+      }
+      if (meeting && meeting.relativePath) {
+        var keys = Object.keys(cache);
+        for (var i = 0; i < keys.length; i++) {
+          if (cache[keys[i]].relativePath === meeting.relativePath && cache[keys[i]].text) {
+            return cache[keys[i]].text;
+          }
+        }
+      }
+      return "";
+    },
+
+    isMeetingDownloaded: function (meeting) {
+      return Boolean(this.loadCachedMeetingCsv(meeting));
     },
 
     hasStoredRaces: function () {
@@ -1995,17 +2070,19 @@
       this.closeToolbarMenus();
       this.view = "library";
       this.updateViewVisibility();
-      if (!this.libraryMeetings.length) {
-        this.loadCachedLibrary();
-      }
+      this.loadCachedLibrary();
       this.renderLibrary();
+      if (this.libraryMeetings.length) {
+        this.setLibraryMsg(
+          this.libraryMeetings.length +
+            " meetings available" +
+            (this.isOnline() ? "" : " · saved on this device"),
+        );
+      }
       if (this.isOnline()) {
         this.fetchLibrary();
-      } else if (!this.libraryMeetings.length && this.loadCachedLibrary()) {
-        this.setLibraryMsg("Offline — showing cached meeting list.");
-        this.renderLibrary();
       } else if (!this.libraryMeetings.length) {
-        this.setLibraryMsg("Offline — connect to load meetings.");
+        this.setLibraryMsg("Offline — no saved meeting list on this device yet.");
       }
     },
 
@@ -2047,21 +2124,18 @@
       var self = this;
       if (self.libraryLoading) return;
       if (!self.isOnline()) {
-        if (!bypassCache && self.loadCachedLibrary()) {
-          self.setLibraryMsg("Offline — showing cached meeting list.");
-          self.renderLibrary();
+        if (self.loadCachedLibrary()) {
+          self.setLibraryMsg("Offline — showing saved meeting list.");
         } else {
-          self.setLibraryMsg("Offline — connect to refresh meetings from server.");
-          self.renderLibrary();
+          self.setLibraryMsg("Offline — no saved meeting list on this device yet.");
         }
+        self.renderLibrary();
         return;
       }
-      if (bypassCache) {
-        self.libraryMeetings = [];
-        self.renderLibrary();
-      }
       self.libraryLoading = true;
-      self.setLibraryMsg(bypassCache ? "Refreshing from server…" : "Loading meetings…");
+      if (!self.libraryMeetings.length) self.loadCachedLibrary();
+      self.setLibraryMsg(bypassCache ? "Refreshing from server…" : "Checking meetings…");
+      self.renderLibrary();
       var xhr = new XMLHttpRequest();
       xhr.open(
         "GET",
@@ -2108,28 +2182,20 @@
               }),
             );
           }
-          self.libraryMeetings = data.meetings;
-          self.cacheLibraryMeetings(data.meetings);
-          if (bypassCache) {
-            self.setLibraryMsg(
-              "Meeting Library refreshed from server." +
-                (data.meetings.length
-                  ? " " + data.meetings.length + " meetings available."
-                  : " No master CSVs found in meetings/."),
-            );
+          if (data.meetings && data.meetings.length) {
+            self.libraryMeetings = data.meetings;
+            self.cacheLibraryMeetings(data.meetings);
+            self.setLibraryMsg(data.meetings.length + " meetings available");
+          } else if (self.loadCachedLibrary()) {
+            self.setLibraryMsg("Server returned no meetings — showing saved list.");
           } else {
-            self.setLibraryMsg(
-              data.meetings.length
-                ? data.meetings.length + " meetings available"
-                : "No master CSVs found in meetings/",
-            );
+            self.setLibraryMsg("No master CSVs found in meetings/");
           }
           self.renderLibrary();
         } catch (e) {
-          if (!bypassCache && self.loadCachedLibrary()) {
-            self.setLibraryMsg("Could not load library — showing cached meeting list.");
+          if (self.loadCachedLibrary()) {
+            self.setLibraryMsg("Could not load library — showing saved meeting list.");
           } else {
-            self.libraryMeetings = [];
             self.setLibraryMsg("Could not load library: " + e.message);
           }
           self.renderLibrary();
@@ -2137,10 +2203,9 @@
       };
       xhr.onerror = function () {
         self.libraryLoading = false;
-        if (!bypassCache && self.loadCachedLibrary()) {
-          self.setLibraryMsg("Could not reach server — showing cached meeting list.");
+        if (self.loadCachedLibrary()) {
+          self.setLibraryMsg("Could not reach server — showing saved meeting list.");
         } else {
-          self.libraryMeetings = [];
           self.setLibraryMsg("Network error — could not refresh from server.");
         }
         self.renderLibrary();
@@ -2158,14 +2223,27 @@
           "</div>"
         );
       }
-      var html = "";
+      var html =
+        '<div class="iy-library-offline-bar">' +
+        '<button type="button" class="iy-toolbar-btn" onclick="window.ipadYard.saveSelectedForOffline()">Save selected for offline</button>' +
+        "</div>";
       for (var i = 0; i < this.libraryMeetings.length; i++) {
         var meeting = this.libraryMeetings[i];
         var active =
           meeting.relativePath === this.state.loadedMeetingPath ? " iy-meeting-active" : "";
         var loading =
           this.meetingLoadingPath === meeting.relativePath ? " iy-meeting-loading" : "";
+        var offline = this.isMeetingDownloaded(meeting);
+        var checked = this.selectedForOffline[meeting.meetingId] ? " checked" : "";
         html +=
+          '<div class="iy-meeting-row">' +
+          '<label class="iy-meeting-offline-check"><input type="checkbox"' +
+          checked +
+          ' onchange="window.ipadYard.toggleOfflineSelect(\'' +
+          escapeAttr(meeting.meetingId) +
+          "', this.checked)\" aria-label=\"Save " +
+          escapeAttr(meeting.label) +
+          ' for offline"></label>' +
           '<button type="button" class="iy-meeting-card' +
           active +
           loading +
@@ -2179,9 +2257,63 @@
           "</div>" +
           '<div class="iy-meeting-card-sub">' +
           escapeHtml(meeting.fileName) +
-          "</div></button>";
+          ' · <strong>' +
+          (offline ? "Available offline" : "Online only") +
+          "</strong></div></button></div>";
       }
       return html;
+    },
+
+    toggleOfflineSelect: function (meetingId, checked) {
+      this.selectedForOffline[meetingId] = !!checked;
+    },
+
+    saveSelectedForOffline: function () {
+      var self = this;
+      var selected = [];
+      for (var i = 0; i < this.libraryMeetings.length; i++) {
+        if (this.selectedForOffline[this.libraryMeetings[i].meetingId]) {
+          selected.push(this.libraryMeetings[i]);
+        }
+      }
+      if (!selected.length) {
+        this.setLibraryMsg("Tick the meetings you want saved for offline use.");
+        return;
+      }
+      if (!this.isOnline()) {
+        this.setLibraryMsg("Connect to the internet to save meetings for offline use.");
+        return;
+      }
+      var remaining = selected.length;
+      var saved = 0;
+      this.setLibraryMsg("Saving " + remaining + " meeting(s) for offline use…");
+      selected.forEach(function (meeting) {
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", "/api/meeting-library?path=" + encodeURIComponent(meeting.relativePath));
+        xhr.onload = function () {
+          remaining -= 1;
+          try {
+            if (xhr.status >= 200 && xhr.status < 300 && xhr.responseText) {
+              self.saveCachedMeetingCsv(meeting, xhr.responseText);
+              saved += 1;
+            }
+          } catch (e) {
+            /* ignore */
+          }
+          if (remaining <= 0) {
+            self.setLibraryMsg("Saved " + saved + " meeting(s) for offline use.");
+            self.renderLibrary();
+          }
+        };
+        xhr.onerror = function () {
+          remaining -= 1;
+          if (remaining <= 0) {
+            self.setLibraryMsg("Saved " + saved + " meeting(s) for offline use.");
+            self.renderLibrary();
+          }
+        };
+        xhr.send();
+      });
     },
 
     renderLibrary: function () {
@@ -2192,16 +2324,34 @@
     loadMeeting: function (relativePath, label) {
       var self = this;
       if (self.meetingLoadingPath) return;
-      if (!self.isOnline()) {
-        self.setLibraryMsg("Offline — connect to laptop to load a meeting.");
-        return;
-      }
       var meetingMeta = null;
       for (var m = 0; m < self.libraryMeetings.length; m++) {
         if (self.libraryMeetings[m].relativePath === relativePath) {
           meetingMeta = self.libraryMeetings[m];
           break;
         }
+      }
+      var applyText = function (text) {
+        self.meetingLoadingPath = null;
+        if (meetingMeta) self.saveCachedMeetingCsv(meetingMeta, text);
+        self.applyMeetingCsv(text, label || "Meeting", {
+          meetingPath: relativePath,
+          meetingLabel: label || (meetingMeta && meetingMeta.label) || "",
+          trackName: meetingMeta && meetingMeta.trackLabel ? meetingMeta.trackLabel : "",
+          date: meetingMeta && meetingMeta.date ? meetingMeta.date : "",
+          fileName: meetingMeta && meetingMeta.fileName ? meetingMeta.fileName : relativePath,
+          switchToAssess: true,
+        });
+        self.setLibraryMsg("");
+      };
+      var cachedText = self.loadCachedMeetingCsv(meetingMeta || { relativePath: relativePath });
+      if (!self.isOnline()) {
+        if (cachedText) {
+          applyText(cachedText);
+          return;
+        }
+        self.setLibraryMsg("This meeting is not saved for offline use.");
+        return;
       }
       self.meetingLoadingPath = relativePath;
       self.setLibraryMsg("Loading " + (label || "meeting") + "…");
@@ -2214,22 +2364,24 @@
           if (xhr.status < 200 || xhr.status >= 300) {
             throw new Error("Server returned " + xhr.status);
           }
-          self.applyMeetingCsv(xhr.responseText, label || "Meeting", {
-            meetingPath: relativePath,
-            meetingLabel: label || (meetingMeta && meetingMeta.label) || "",
-            trackName: meetingMeta && meetingMeta.trackLabel ? meetingMeta.trackLabel : "",
-            date: meetingMeta && meetingMeta.date ? meetingMeta.date : "",
-            fileName: meetingMeta && meetingMeta.fileName ? meetingMeta.fileName : relativePath,
-            switchToAssess: true,
-          });
-          self.setLibraryMsg("");
+          applyText(xhr.responseText);
         } catch (e) {
+          if (cachedText) {
+            applyText(cachedText);
+            self.setLibraryMsg("Network load failed — using saved copy.");
+            return;
+          }
           self.setLibraryMsg("Load failed: " + e.message);
           self.renderLibrary();
         }
       };
       xhr.onerror = function () {
         self.meetingLoadingPath = null;
+        if (cachedText) {
+          applyText(cachedText);
+          self.setLibraryMsg("Network error — using saved copy.");
+          return;
+        }
         self.setLibraryMsg("Network error loading meeting.");
         self.renderLibrary();
       };

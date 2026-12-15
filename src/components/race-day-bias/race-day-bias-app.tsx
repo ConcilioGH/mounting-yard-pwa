@@ -29,11 +29,20 @@ import { loadResultedSpStateForMeeting, saveResultedSpStateForMeeting } from "@/
 import { RESULTED_SP_UPDATED_EVENT } from "@/lib/resulted-sp/types";
 import { loadActiveIpadYardRaces, reconcileMeetingRaces } from "@/lib/resulted-sp/active-races";
 import {
+  importMeetingFromCsv,
   loadMeetingManifest,
   loadRacesMeetingId,
   MEETING_IMPORTED_EVENT,
   MEETING_MANIFEST_STORAGE_KEY,
 } from "@/lib/meeting-coordination";
+import { MeetingLibrarySelector } from "@/components/meeting-library-selector";
+import { saveMeetingCsv } from "@/lib/meeting-library-offline";
+import type { MeetingLibraryEntry } from "@/lib/meeting-library-types";
+import {
+  loadLibraryMeetingCsv,
+  restoreAssessmentsForMeeting,
+  stashActiveMeetingBeforeSwitch,
+} from "@/lib/meeting-library-switch";
 import {
   ensureActiveMeetingSynced,
   loadBiasStateForManifest,
@@ -110,6 +119,9 @@ export default function RaceDayBiasApp() {
   const [fieldSizeByRaceNo, setFieldSizeByRaceNo] = useState<Record<string, number>>({});
   const [activeManifest, setActiveManifest] = useState<MeetingManifest | null>(null);
   const [meetingRaces, setMeetingRaces] = useState<Race[]>([]);
+  const [meetingSelectorOpen, setMeetingSelectorOpen] = useState(false);
+  const [meetingLoadingPath, setMeetingLoadingPath] = useState<string | null>(null);
+  const [meetingLoadError, setMeetingLoadError] = useState<string | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
   const biasHydratedRef = useRef(false);
@@ -471,6 +483,35 @@ export default function RaceDayBiasApp() {
     })();
   };
 
+  const loadLibraryMeeting = async (meeting: MeetingLibraryEntry) => {
+    setMeetingLoadingPath(meeting.relativePath);
+    setMeetingLoadError(null);
+    try {
+      const manifest = loadMeetingManifest();
+      if (manifest?.meetingId) {
+        saveRaceDayBiasStateForMeeting(manifest.meetingId, stateRef.current);
+      }
+      await stashActiveMeetingBeforeSwitch();
+      const text = await loadLibraryMeetingCsv(meeting);
+      saveMeetingCsv(meeting, text);
+      const folderPath = meeting.relativePath.includes("/")
+        ? meeting.relativePath.slice(0, meeting.relativePath.lastIndexOf("/"))
+        : undefined;
+      const result = await importMeetingFromCsv(text, {
+        fileName: meeting.fileName,
+        importPath: meeting.relativePath,
+        meetingFolderPath: folderPath,
+      });
+      await restoreAssessmentsForMeeting(result.meetingId);
+      setMeetingSelectorOpen(false);
+    } catch (error) {
+      console.warn("[bias] meeting load failed", error);
+      setMeetingLoadError(error instanceof Error ? error.message : "That meeting could not be loaded.");
+    } finally {
+      setMeetingLoadingPath(null);
+    }
+  };
+
   const editingLabel = useMemo(() => {
     if (!editingCell) return "";
     const pos = POSITION_ROWS.find((p) => p.field === editingCell.field)?.label ?? "";
@@ -495,8 +536,29 @@ export default function RaceDayBiasApp() {
               className="min-h-[3rem] flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3 text-base text-slate-100"
             />
           </label>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-[3rem] rounded-xl border-slate-600 bg-slate-900 text-slate-100"
+            onClick={() => setMeetingSelectorOpen(true)}
+          >
+            Meetings
+          </Button>
           <YardLanSyncPanel appearance="dark" />
         </div>
+        {meetingLoadError && (
+          <p className="mt-3 rounded-xl border border-amber-700/50 bg-amber-950/40 px-3 py-2 text-sm text-amber-100">
+            {meetingLoadError}
+          </p>
+        )}
+        <MeetingLibrarySelector
+          open={meetingSelectorOpen}
+          onClose={() => setMeetingSelectorOpen(false)}
+          currentMeetingId={activeManifest?.meetingId}
+          appearance="dark"
+          loadingPath={meetingLoadingPath}
+          onSelect={loadLibraryMeeting}
+        />
         {!showImportPrompt && (
           <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-stretch">
             <Button

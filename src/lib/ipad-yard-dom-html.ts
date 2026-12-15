@@ -666,6 +666,10 @@ export function buildIpadYardDomHtml(): string {
     }
     .iy-library-title { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
     .iy-library-sub { font-size: 12px; color: #64748b; margin: 0 0 10px; line-height: 1.35; }
+    .iy-library-offline-bar { margin: 0 0 8px; }
+    .iy-meeting-row { display: flex; align-items: stretch; gap: 8px; margin: 0 0 6px; }
+    .iy-meeting-offline-check { display: flex; align-items: center; }
+    .iy-meeting-offline-check input { width: 18px; height: 18px; }
     .iy-meeting-card {
       display: block;
       width: 100%;
@@ -928,7 +932,7 @@ export function buildIpadYardDomHtml(): string {
 
   <div id="iy-library-view" class="iy-library iy-hidden">
     <div class="iy-library-title">Meeting Library</div>
-    <p class="iy-library-sub">Meetings from repo <code>meetings/</code> (push to GitHub → deploy → tap Refresh). Each folder needs a <code>*_master.csv</code> file.</p>
+    <p class="iy-library-sub">Saved meetings stay available offline. Tick meetings and tap <strong>Save selected for offline</strong> before leaving home. Each folder needs a <code>*_master.csv</code> file.</p>
     <div class="iy-toolbar" style="margin-bottom:8px;">
       <button type="button" class="iy-toolbar-btn" onclick="window.ipadYard.fetchLibrary({ bypassCache: true })">Refresh</button>
       <button type="button" class="iy-toolbar-btn" onclick="window.ipadYard.showTabMeetingPanel()">Load Today TAB Meeting</button>
